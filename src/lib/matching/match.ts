@@ -191,8 +191,8 @@ export type RankedResult = MatchResult & { price: number };
 
 /**
  * Run a spec over many cars: keep those passing hard filters that are full matches or near
- * misses, ordered with full matches first (best score, then cheapest), then near misses
- * (fewest missing, best score, cheapest).
+ * misses, ordered with full matches first (best score, then most certain, then cheapest), then
+ * near misses (fewest missing, best score, cheapest).
  */
 export function matchAll(
   candidates: Candidate[],
@@ -207,7 +207,12 @@ export function matchAll(
     if (r.isFullMatch) matches.push({ ...r, price: c.price });
     else if (r.isNearMiss) nearMisses.push({ ...r, price: c.price });
   }
-  matches.sort((a, b) => b.score - a.score || a.price - b.price || a.listingId - b.listingId);
+  const likely = (r: MatchResult) => r.mustHave.filter((m) => m.status === "likely").length;
+  // Best score first; on a tie, cars confirmed by a build sheet before "likely" ones; then cheapest.
+  matches.sort(
+    (a, b) =>
+      b.score - a.score || likely(a) - likely(b) || a.price - b.price || a.listingId - b.listingId,
+  );
   nearMisses.sort(
     (a, b) =>
       a.missing.length - b.missing.length ||

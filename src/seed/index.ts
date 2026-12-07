@@ -31,18 +31,16 @@ export async function seedDatabase(db: DB, now = new Date()) {
     })),
   );
 
-  await db
-    .insert(t.trimStandardOptions)
-    .values(
-      trimStandardSeed.flatMap((ts) =>
-        ts.codes.map((optionCode) => ({
-          make: ts.make,
-          generation: ts.generation,
-          trim: ts.trim,
-          optionCode,
-        })),
-      ),
-    );
+  await db.insert(t.trimStandardOptions).values(
+    trimStandardSeed.flatMap((ts) =>
+      ts.codes.map((optionCode) => ({
+        make: ts.make,
+        generation: ts.generation,
+        trim: ts.trim,
+        optionCode,
+      })),
+    ),
+  );
 
   const dealers = await db
     .insert(t.dealers)

@@ -363,6 +363,15 @@ describe("ranking", () => {
   });
 });
 
+describe("certainty", () => {
+  it("ranks build-sheet matches above seller-mentioned ones at the same score", () => {
+    const likelyCheap = car({ options: [txt("610")], price: 40000 });
+    const confirmed = car({ options: [bs("610")], price: 45000 });
+    const { matches } = matchAll([likelyCheap, confirmed], spec({ mustHave: ["610"] }), catalog);
+    expect(matches.map((m) => m.listingId)).toEqual([confirmed.listingId, likelyCheap.listingId]);
+  });
+});
+
 describe("distance", () => {
   it("Belfast to Derry is about 64 miles as the crow flies", () => {
     const d = distanceMiles({ lat: 54.5973, lng: -5.9301 }, { lat: 54.9966, lng: -7.3086 });
