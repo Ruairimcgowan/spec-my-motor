@@ -1,0 +1,49 @@
+# SpecMyMotor — rules for Claude Code
+
+**SpecMyMotor — "Spec it like new. Find it used."** A used-car search by exact factory spec.
+The full product plan is in `docs/PLAN.md`. Read it before making architectural changes.
+
+@AGENTS.md
+
+## Rules (from PLAN.md section 10)
+
+- Do **not** write scrapers or automated fetchers for Auto Trader, UsedCarsNI, Facebook Marketplace, Gumtree or any site without a written agreement or an official API. Deep links only.
+- Never bypass bot protection, CAPTCHAs or rate limits.
+- Don't store private sellers' personal data. Dealer business contact details only.
+- Every option on a car must record its `source` and `confidence`. The UI must label anything not from a build sheet as "likely" or "mentioned by seller".
+- Matching/scoring stays deterministic and covered by tests. AI never decides whether a car matches; it only produces structured input.
+- External paid APIs go through provider interfaces with a mock implementation, caching and spend caps. Default to the mock in development.
+- Keep secrets in `.env` (never commit). Provide `.env.example`.
+- Explain changes in plain English. The owner is not a deep expert in the stack: when you make an architectural choice, say what it is and why in a sentence or two.
+- Small, working steps: finish and test each phase before starting the next.
+
+## Naming
+
+- Product name: **SpecMyMotor**. Code identifiers: `specmymotor` (lowercase) or `SpecMyMotor` (types/components).
+- "Build sheet" is the name of the car page tab listing decoded factory options.
+
+## Project map
+
+- `src/db/schema.ts` — the whole data model (Drizzle). Change it, then `npm run db:generate` and `npm run db:migrate`.
+- `src/lib/spec.ts` — the `SearchSpec` shape everything speaks.
+- `src/lib/matching/` — the deterministic matcher and scorer (pure functions, heavily tested).
+- `src/lib/search/` — runs a spec against the database (SQL hard filters + matcher).
+- `src/lib/alerts/` — saved-search alert matching and emails.
+- `src/lib/decode/` — `DecodeProvider` interface, mock + real provider, cache and spend caps.
+- `src/lib/ingest/` — dealer feed importer (CSV/XML/JSON).
+- `src/lib/ai/` — the optional AI layer (kill switch: `AI_ENABLED=false`).
+- `src/seed/` — option catalogue (with verification sources) and demo listings.
+- `scripts/` — migrate, reset, seed, worker.
+
+## Commands
+
+- `npm run dev` — run the site at http://localhost:3000
+- `npm test` — unit + integration tests (uses `TEST_DATABASE_URL`)
+- `npm run db:reset` — wipe, migrate and seed the dev database
+- `npm run lint`, `npm run typecheck`, `npm run format`
+
+## Next.js notes
+
+This project uses Next.js 16 with **Cache Components** on. Pages that read the database,
+cookies or search params must do so inside a component wrapped in `<Suspense>` (or call
+`await connection()` inside one). See `node_modules/next/dist/docs/` before using a Next API.
