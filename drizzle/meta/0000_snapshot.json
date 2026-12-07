@@ -1,5 +1,5 @@
 {
-  "id": "3004827e-850b-459f-9fd8-6090f037902c",
+  "id": "21cf9afc-cd68-4d72-9d58-ccb44526177c",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -1077,6 +1077,12 @@
         },
         "feature": {
           "name": "feature",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "swatch_hex": {
+          "name": "swatch_hex",
           "type": "text",
           "primaryKey": false,
           "notNull": false

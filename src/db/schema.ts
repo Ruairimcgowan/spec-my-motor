@@ -224,6 +224,8 @@ export const optionCatalog = pgTable(
     exclusiveGroup: text("exclusive_group"),
     /** Cross-brand feature key, e.g. "heated_front_seats", used for plain-English search. */
     feature: text("feature"),
+    /** Approximate display colour for paint swatches (UI only). */
+    swatchHex: text("swatch_hex"),
     /** Where the code/name was verified, and whether it was. */
     verified: boolean("verified").notNull().default(false),
     sourceNote: text("source_note"),

@@ -150,6 +150,7 @@ CREATE TABLE "option_catalog" (
 	"applies_to" text[] DEFAULT '{}'::text[] NOT NULL,
 	"exclusive_group" text,
 	"feature" text,
+	"swatch_hex" text,
 	"verified" boolean DEFAULT false NOT NULL,
 	"source_note" text
 );
