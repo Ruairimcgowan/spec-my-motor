@@ -4,35 +4,10 @@ import { Suspense } from "react";
 import { getDb } from "@/db/client";
 import { NlSearchBox } from "@/components/nl-search-box";
 import { SOURCE_LABELS } from "@/lib/matching/labels";
+import { HOME_EXAMPLES } from "@/lib/site/examples";
 import { siteStats } from "@/lib/site/stats";
 import { parseSpec } from "@/lib/spec";
 import { searchHref } from "@/lib/spec-url";
-
-const EXAMPLES = [
-  {
-    label: "M3 Competition, Isle of Man Green, carbon buckets",
-    spec: { make: "BMW", models: ["M3"], paintCodes: ["C4P"], mustHave: ["48C"] },
-  },
-  {
-    label: "330e Touring with a heated wheel, under £35k",
-    spec: {
-      make: "BMW",
-      models: ["3 Series"],
-      bodies: ["Touring"],
-      fuels: ["Plug-in hybrid"],
-      priceMax: 35000,
-      mustHave: ["feature:heated_steering_wheel"],
-    },
-  },
-  {
-    label: "Audi S4 Avant with Bang & Olufsen",
-    spec: { make: "Audi", models: ["S4"], bodies: ["Avant"], mustHave: ["9VS"] },
-  },
-  {
-    label: "Every option ticked, any G80 M3",
-    spec: { make: "BMW", models: ["M3"], allOptions: true },
-  },
-];
 
 export default function Home(props: PageProps<"/">) {
   return (
@@ -59,7 +34,7 @@ export default function Home(props: PageProps<"/">) {
             </Link>
           </p>
           <ul className="mt-6 flex flex-wrap justify-center gap-2 text-sm">
-            {EXAMPLES.map((e) => (
+            {HOME_EXAMPLES.map((e) => (
               <li key={e.label}>
                 <Link href={searchHref(parseSpec(e.spec))} className="chip hover:border-brand">
                   {e.label}
