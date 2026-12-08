@@ -8,7 +8,7 @@ import { DeepLinks } from "@/components/deep-links";
 import { NlSearchBox } from "@/components/nl-search-box";
 import { SpecChips } from "@/components/spec-chips";
 import { loadCatalogForUi, swatchFor } from "@/lib/catalog-ui";
-import { trackEvent } from "@/lib/analytics";
+import { TrackView } from "@/components/track-view";
 import { loadModelFacets, runSearch, type SearchHit } from "@/lib/search";
 import { specFromSearchParams, specToSearchParams } from "@/lib/spec-url";
 import { describeSpec } from "@/lib/spec-describe";
@@ -39,10 +39,6 @@ async function SearchBody({
     loadModelFacets(db),
     runSearch(db, spec),
   ]);
-  if (query)
-    await trackEvent(db, "search", {
-      props: { query, matches: matches.length, nearMisses: nearMisses.length },
-    });
   const summary = describeSpec(spec, index);
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const nlText = one(params.q)?.slice(0, 500);
@@ -62,6 +58,16 @@ async function SearchBody({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
+      {query && (
+        <TrackView
+          event={{
+            event: "search",
+            query,
+            matches: matches.length,
+            nearMisses: nearMisses.length,
+          }}
+        />
+      )}
       <aside>
         <SpecForm key={query} catalog={catalog} models={models} initial={spec} compact />
       </aside>

@@ -5,6 +5,7 @@
 import type { DB } from "@/db/client";
 import { sendDailyDigests, sendInstantAlerts } from "@/lib/alerts";
 import { purgeExpired } from "@/lib/auth/tokens";
+import { purgeOldData } from "@/lib/privacy";
 import { runDueFeeds } from "@/lib/ingest";
 import { runJobs } from "@/lib/jobs";
 import { handlers } from "@/lib/jobs/handlers";
@@ -44,5 +45,6 @@ export async function runWorkerTick(
   const digests =
     opts.forceDigest || ukHour(now) >= DIGEST_HOUR ? await sendDailyDigests(db, now) : 0;
   await purgeExpired(db, now);
+  await purgeOldData(db, now);
   return { feeds, jobs, instantEmails: instant, digestEmails: digests };
 }

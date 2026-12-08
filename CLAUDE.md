@@ -32,7 +32,11 @@ The full product plan is in `docs/PLAN.md`. Read it before making architectural 
 - `src/lib/decode/` — `DecodeProvider` interface, mock + real provider, cache and spend caps.
 - `src/lib/ingest/` — dealer feed importer (CSV/XML/JSON), consent check, sold/removed detection.
 - `src/lib/extract/` — deterministic "options mentioned in the description" extractor (no AI).
-- `src/lib/admin/` — data and operations behind `/admin` (dealers + consent, add car, jobs).
+- `src/lib/admin/` — data and operations behind `/admin` (dealers + consent, add car, jobs);
+  `analytics.ts` is the pilot metrics page (saved searches, alerts, click-throughs, per dealer).
+- `src/lib/analytics.ts` — first-party event log. Page views are sent from the browser
+  (`<TrackView>`), never during server render (renders can run twice per request).
+- `src/lib/privacy.ts` — data export, account deletion and retention (the privacy page quotes it).
 - `src/lib/jobs/` + `src/lib/worker.ts` — Postgres job queue and the worker tick (feeds, jobs, alerts).
 - `src/lib/ai/` — the optional AI layer (kill switch: `AI_ENABLED=false`): `provider.ts` (Claude via the
   Anthropic SDK, prices), `index.ts` (cache + daily spend cap + usage log around every call),

@@ -15,13 +15,16 @@ export async function GET(req: NextRequest) {
   // Dealer links: only to the URL stored on that listing/dealer, never an arbitrary URL.
   if (listingId) {
     const [row] = await db
-      .select({ url: t.listings.url, website: t.dealers.website })
+      .select({ url: t.listings.url, website: t.dealers.website, dealerId: t.dealers.id })
       .from(t.listings)
       .innerJoin(t.dealers, eq(t.dealers.id, t.listings.dealerId))
       .where(eq(t.listings.id, listingId));
     const target = row?.url ?? row?.website;
     if (target && /^https?:\/\//.test(target)) {
-      await trackEvent(db, "dealer_click", { props: { listingId } });
+      const from = req.nextUrl.searchParams.get("from") === "alert" ? "alert" : undefined;
+      await trackEvent(db, "dealer_click", {
+        props: { listingId, dealerId: row.dealerId, ...(from ? { from } : {}) },
+      });
       return NextResponse.redirect(target);
     }
     return NextResponse.redirect(new URL(`/cars/${listingId}`, req.url));

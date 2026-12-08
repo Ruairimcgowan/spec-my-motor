@@ -108,10 +108,14 @@ export function verifyUnsubscribeSig(savedSearchId: number, sig: string) {
 export const unsubscribeUrl = (savedSearchId: number) =>
   `${config.appUrl}/unsubscribe?s=${savedSearchId}&sig=${unsubscribeSig(savedSearchId)}`;
 
+/** Car links in alert emails carry from=alert so we can count alert click-throughs. */
+const carUrl = (listingId: number, query: string) =>
+  `${config.appUrl}/cars/${listingId}?${query ? `${query}&` : ""}from=alert`;
+
 type PendingHit = { matchId: number; card: ListingCard; result: MatchResult };
 
 function carHtml(h: PendingHit, query: string) {
-  const url = `${config.appUrl}/cars/${h.card.listingId}${query ? `?${query}` : ""}`;
+  const url = carUrl(h.card.listingId, query);
   const chips = h.result.mustHave
     .map((r) =>
       r.status === "confirmed"
@@ -132,7 +136,7 @@ ${h.result.niceToHave.length ? `<div style="font-size:12px;color:#5f6670">Spec s
 }
 
 function carText(h: PendingHit, query: string) {
-  const url = `${config.appUrl}/cars/${h.card.listingId}${query ? `?${query}` : ""}`;
+  const url = carUrl(h.card.listingId, query);
   const missing = h.result.missing.map((m) => m.label);
   return [
     `${h.card.title} — ${formatPrice(h.card.price)}`,

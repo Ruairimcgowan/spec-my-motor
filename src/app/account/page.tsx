@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { getDb } from "@/db/client";
 import { deleteSearchAction, updateSearchAction } from "@/app/actions/searches";
 import { signOutAction } from "@/app/actions/auth";
+import { deleteAccountAction } from "@/app/actions/account";
 import { matchCounts } from "@/lib/alerts";
 import { requireUser } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format";
@@ -27,7 +28,8 @@ export default function AccountPage(props: PageProps<"/account">) {
 
 async function Account({ searchParams }: { searchParams: PageProps<"/account">["searchParams"] }) {
   const user = await requireUser("/account");
-  const savedId = Number((await searchParams).saved) || null;
+  const sp = await searchParams;
+  const savedId = Number(sp.saved) || null;
   const db = getDb();
   const [searches, catalog] = await Promise.all([listSavedSearches(db, user.id), loadCatalog(db)]);
   const counts = await matchCounts(
@@ -111,6 +113,35 @@ async function Account({ searchParams }: { searchParams: PageProps<"/account">["
           );
         })}
       </ul>
+
+      <section className="card space-y-3 p-4 text-sm" aria-labelledby="your-data">
+        <h2 id="your-data" className="font-semibold">
+          Your data
+        </h2>
+        <p className="text-muted">
+          We hold your email address, your saved searches, the alert emails we sent you and a record
+          of what you did on the site. See our{" "}
+          <Link href="/privacy" className="underline">
+            privacy notice
+          </Link>
+          .
+        </p>
+        <div className="flex flex-wrap items-start gap-3">
+          <a href="/account/export" className="btn-secondary">
+            Download my data
+          </a>
+          <form action={deleteAccountAction} className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2">
+              <input type="checkbox" name="confirm" value="yes" required />
+              Delete my account and saved searches permanently
+            </label>
+            <button className="btn-secondary text-red-700">Delete my account</button>
+          </form>
+        </div>
+        {sp.error === "confirm" && (
+          <p className="text-red-700">Tick the box to confirm you want to delete your account.</p>
+        )}
+      </section>
     </div>
   );
 }

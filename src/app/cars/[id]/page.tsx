@@ -8,7 +8,7 @@ import { RequirementChip } from "@/components/result-card";
 import { Tabs } from "@/components/tabs";
 import { loadCarDetail, type BuildSheetRow } from "@/lib/car-detail";
 import { loadCatalogForUi, swatchFor } from "@/lib/catalog-ui";
-import { trackEvent } from "@/lib/analytics";
+import { TrackView } from "@/components/track-view";
 import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
@@ -45,10 +45,11 @@ async function CarBody({
   const detail = await loadCarDetail(db, id);
   if (!detail) notFound();
   const { listing, vehicle, dealer, rows, sources, catalog } = detail;
-  await trackEvent(db, "listing_view", { props: { listingId: id } });
+  const sp = await searchParams;
+  const from = sp.from === "alert" ? "alert" : undefined;
 
   // If the user came from a search, show how this car measures up against it.
-  const spec = specFromSearchParams(await searchParams);
+  const spec = specFromSearchParams(sp);
   const query = specToSearchParams(spec).toString();
   let match = null;
   if (query && vehicle) {
@@ -93,6 +94,7 @@ async function CarBody({
 
   return (
     <article className="space-y-6">
+      <TrackView event={{ event: "listing_view", listingId: id, ...(from ? { from } : {}) }} />
       {query && (
         <Link href={`/search?${query}`} className="text-sm text-brand underline">
           ← Back to results
@@ -131,7 +133,7 @@ async function CarBody({
             </div>
             {(listing.url || dealer.website) && (
               <a
-                href={`/go?listing=${listing.id}`}
+                href={`/go?listing=${listing.id}${from ? "&from=alert" : ""}`}
                 target="_blank"
                 rel="nofollow noopener"
                 className="btn-primary mt-3"

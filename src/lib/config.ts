@@ -27,6 +27,10 @@ export const config = {
       throw new Error("SESSION_SECRET must be set (at least 16 characters).");
     return s;
   },
+  /** Where buyers and dealers can reach us (shown on the dealers and privacy pages). */
+  get contactEmail() {
+    return process.env.CONTACT_EMAIL ?? "hello@specmymotor.co.uk";
+  },
   get adminEmails() {
     return list(process.env.ADMIN_EMAILS).map((e) => e.toLowerCase());
   },
