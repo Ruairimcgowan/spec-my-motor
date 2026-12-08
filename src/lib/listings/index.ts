@@ -32,6 +32,33 @@ export type ListingInput = {
   photoUrls?: string[];
 };
 
+/**
+ * A tidy advert title from vehicle details without repeated words:
+ * ("M3", "M3 Competition xDrive", trim "Competition") → "2023 BMW M3 Competition xDrive".
+ */
+export function composeTitle(v: {
+  year?: number | null;
+  make: string;
+  model: string;
+  variant?: string | null;
+  trim?: string | null;
+  body?: string | null;
+}) {
+  const words: string[] = [];
+  // Already said? (whole-word match, so "S line" isn't hidden by "S4")
+  const has = (s: string) => ` ${words.join(" ").toLowerCase()} `.includes(` ${s.toLowerCase()} `);
+  const add = (s?: string | null) => {
+    if (s && !has(s)) words.push(s);
+  };
+  if (v.year) words.push(String(v.year));
+  add(v.make);
+  if (!v.variant?.toLowerCase().startsWith(v.model.toLowerCase())) add(v.model);
+  add(v.variant);
+  add(v.trim);
+  if (v.body && v.body !== "Saloon") add(v.body);
+  return words.join(" ");
+}
+
 export const normaliseVrm = (vrm: string) => vrm.toUpperCase().replace(/[^A-Z0-9]/g, "");
 export const normaliseVin = (vin: string) => vin.toUpperCase().replace(/[^A-Z0-9]/g, "");
 

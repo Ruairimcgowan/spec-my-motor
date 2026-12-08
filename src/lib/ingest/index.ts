@@ -19,6 +19,7 @@ import * as t from "@/db/schema";
 import { queueDecode } from "@/lib/decode";
 import { extractOptionsFromText } from "@/lib/extract/text-options";
 import {
+  composeTitle,
   normaliseVin,
   normaliseVrm,
   rematchVehicle,
@@ -87,7 +88,14 @@ export function validateCar(m: MappedCar): ValidatedCar | string {
   const year = parseIntLoose(m.year);
   const title =
     m.title?.trim() ||
-    [year, m.make, m.model, m.variant, m.trim].filter(Boolean).join(" ").replace(/\s+/g, " ");
+    composeTitle({
+      year,
+      make: m.make,
+      model: m.model,
+      variant: m.variant,
+      trim: m.trim,
+      body: m.body,
+    });
   return {
     sourceRef,
     price,
