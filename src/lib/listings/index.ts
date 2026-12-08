@@ -62,12 +62,15 @@ export function composeTitle(v: {
 export const normaliseVrm = (vrm: string) => vrm.toUpperCase().replace(/[^A-Z0-9]/g, "");
 export const normaliseVin = (vin: string) => vin.toUpperCase().replace(/[^A-Z0-9]/g, "");
 
-/** Find the vehicle for a VIN/VRM, or create it. VIN wins over VRM when both are known. */
-export async function upsertVehicle(db: DB, v: VehicleInput) {
+/**
+ * Find the vehicle for a VIN/VRM, or create it. VIN wins over VRM when both are known.
+ * `knownId` is used for cars with neither (the vehicle already linked to their listing).
+ */
+export async function upsertVehicle(db: DB, v: VehicleInput, knownId?: number | null) {
   const vin = v.vin ? normaliseVin(v.vin) : null;
   const vrm = v.vrm ? normaliseVrm(v.vrm) : null;
-  let existing: { id: number } | undefined;
-  if (vin)
+  let existing: { id: number } | undefined = knownId ? { id: knownId } : undefined;
+  if (!existing && vin)
     [existing] = await db
       .select({ id: t.vehicles.id })
       .from(t.vehicles)

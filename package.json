@@ -21,6 +21,7 @@
     "feed:import": "tsx scripts/import-feed.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
     "drizzle-orm": "^0.45.4",
     "fast-xml-parser": "^5.12.1",
     "next": "16.5.1",

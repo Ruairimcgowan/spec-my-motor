@@ -6,6 +6,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { DB } from "@/db/client";
 import * as t from "@/db/schema";
+import { queueAiGapFilling } from "@/lib/ai/extract";
 import { config } from "@/lib/config";
 import { decodeAndApply, decodeBudget, getDecodeProvider, queueDecode } from "@/lib/decode";
 import { extractOptionsFromText } from "@/lib/extract/text-options";
@@ -95,7 +96,7 @@ export async function dashboardStats(db: DB, now = new Date()) {
 export async function aiSpendToday(db: DB, now = new Date()) {
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const [row] = await db
-    .select({ pence: sql<number>`coalesce(sum(${t.apiUsage.costPence}), 0)::int`, n })
+    .select({ pence: sql<number>`coalesce(sum(${t.apiUsage.costPence}), 0)::float8`, n })
     .from(t.apiUsage)
     .where(
       and(
@@ -322,6 +323,7 @@ export async function addListingByRegistration(db: DB, input: ManualListingInput
   const decode = d.decodeNow
     ? await decodeAndApply(db, vehicleId)
     : (await queueDecode(db, vehicleId), { status: "queued" as const });
+  if (decode.status !== "decoded") await queueAiGapFilling(db, listingId);
   // A decoded title is better than "BMW M3".
   if (!d.title && decode.status === "decoded") {
     const r = decode.result;

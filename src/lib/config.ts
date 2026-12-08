@@ -71,6 +71,10 @@ export const config = {
     get modelFast() {
       return process.env.AI_MODEL_FAST ?? "claude-haiku-5-5";
     },
+    /** The chat assistant. A cheap model by default, as the plan asks; change if quality needs it. */
+    get modelChat() {
+      return process.env.AI_MODEL_CHAT ?? process.env.AI_MODEL_FAST ?? "claude-haiku-5-5";
+    },
     get modelVision() {
       return process.env.AI_MODEL_VISION ?? "claude-sonnet-5-5";
     },

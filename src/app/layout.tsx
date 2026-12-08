@@ -31,6 +31,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/search" className="hover:text-brand">
                 Search
               </Link>
+              <Link href="/assistant" className="hidden hover:text-brand sm:inline">
+                Assistant
+              </Link>
               <Suspense fallback={<span className="text-muted">…</span>}>
                 <UserMenu />
               </Suspense>

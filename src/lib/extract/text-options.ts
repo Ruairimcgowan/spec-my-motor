@@ -45,6 +45,8 @@ const ALIASES: Record<string, string[]> = {
   "BMW:5AC": ["high beam assistant", "high-beam assist", "high beam assist"],
   "BMW:552": ["adaptive led headlights", "adaptive headlights"],
   "BMW:5AZ": ["laserlight", "laser lights", "laser headlights"],
+  // "M Sport" on its own means the M Sport package (longer phrases like "M Sport brakes" win).
+  "BMW:337": ["m sport"],
   "BMW:704": ["m sport suspension"],
   "BMW:2VF": ["adaptive m suspension", "adaptive suspension", "adaptive dampers"],
   "BMW:2NH": ["m sport brakes"],
@@ -103,7 +105,7 @@ function phrasesFor(entry: CatalogEntryLite): string[] {
     .trim();
   // Wheels and upholstery have long, specific names; dealers rarely write them exactly, so only
   // the exact name counts (no loose aliases that could match the wrong design).
-  if (full.length >= 4 && !["M Sport package"].includes(entry.name)) out.add(full);
+  if (full.length >= 4) out.add(full);
   if (entry.category === "paint") {
     const core = paintCore(entry.name);
     if (core.length >= 4) out.add(core);

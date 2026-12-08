@@ -16,6 +16,7 @@
 import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import type { DB } from "@/db/client";
 import * as t from "@/db/schema";
+import { queueAiGapFilling } from "@/lib/ai/extract";
 import { queueDecode } from "@/lib/decode";
 import { extractOptionsFromText } from "@/lib/extract/text-options";
 import {
@@ -186,23 +187,39 @@ export async function importFeed(
       const make = canonicalMake(car.make);
       const year = parseIntLoose(m.year);
 
-      const vehicleId =
-        car.vin || car.vrm
-          ? await upsertVehicle(db, {
-              vin: car.vin,
-              vrm: car.vrm,
-              make,
-              model: car.model,
-              variant: m.variant ?? null,
-              trim: m.trim ?? null,
-              body: m.body ?? null,
-              fuel: m.fuel ?? null,
-              transmission: m.transmission ?? null,
-              modelYear: year && year > 1950 && year < 2100 ? year : null,
-              firstRegistered: parseUkDate(m.firstRegistered),
-              paintName: m.colour ?? null,
-            })
-          : null;
+      // Cars with no VIN or registration keep the vehicle already linked to their listing.
+      let knownVehicleId: number | null = null;
+      if (!car.vin && !car.vrm) {
+        const [prev] = await db
+          .select({ vehicleId: t.listings.vehicleId })
+          .from(t.listings)
+          .where(
+            and(
+              eq(t.listings.dealerId, dealerId),
+              eq(t.listings.source, "dealer_feed"),
+              eq(t.listings.sourceRef, car.sourceRef),
+            ),
+          );
+        knownVehicleId = prev?.vehicleId ?? null;
+      }
+      const vehicleId = await upsertVehicle(
+        db,
+        {
+          vin: car.vin,
+          vrm: car.vrm,
+          make,
+          model: car.model,
+          variant: m.variant ?? null,
+          trim: m.trim ?? null,
+          body: m.body ?? null,
+          fuel: m.fuel ?? null,
+          transmission: m.transmission ?? null,
+          modelYear: year && year > 1950 && year < 2100 ? year : null,
+          firstRegistered: parseUkDate(m.firstRegistered),
+          paintName: m.colour ?? null,
+        },
+        knownVehicleId,
+      );
 
       const { listingId, isNew } = await upsertListing(
         db,
@@ -241,7 +258,7 @@ export async function importFeed(
         continue;
       }
 
-      if (vehicleId) {
+      {
         const [v] = await db.select().from(t.vehicles).where(eq(t.vehicles.id, vehicleId));
         // Options the dealer mentions. Kept even after decoding (the build sheet wins in matching).
         const text = [m.title, m.description, m.options].filter(Boolean).join("\n");
@@ -275,8 +292,10 @@ export async function importFeed(
             .sort()
             .join();
         if (changed && !isNew) await rematchVehicle(db, vehicleId);
+        // With AI on: a closer read of the description, and photos when there's nothing to decode.
+        if (!v.decodedAt && (isNew || changed)) await queueAiGapFilling(db, listingId);
 
-        if (!v.decodedAt && !(await hasPendingDecode(db, vehicleId))) {
+        if ((v.vin || v.vrm) && !v.decodedAt && !(await hasPendingDecode(db, vehicleId))) {
           await queueDecode(db, vehicleId);
           stats.decodeQueued++;
         }

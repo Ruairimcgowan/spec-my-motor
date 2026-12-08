@@ -1,0 +1,1 @@
+ALTER TABLE "api_usage" ALTER COLUMN "cost_pence" SET DATA TYPE double precision;

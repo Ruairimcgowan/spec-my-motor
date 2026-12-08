@@ -34,7 +34,13 @@ The full product plan is in `docs/PLAN.md`. Read it before making architectural 
 - `src/lib/extract/` — deterministic "options mentioned in the description" extractor (no AI).
 - `src/lib/admin/` — data and operations behind `/admin` (dealers + consent, add car, jobs).
 - `src/lib/jobs/` + `src/lib/worker.ts` — Postgres job queue and the worker tick (feeds, jobs, alerts).
-- `src/lib/ai/` — the optional AI layer (kill switch: `AI_ENABLED=false`).
+- `src/lib/ai/` — the optional AI layer (kill switch: `AI_ENABLED=false`): `provider.ts` (Claude via the
+  Anthropic SDK, prices), `index.ts` (cache + daily spend cap + usage log around every call),
+  `extract.ts` (listing text and photos → "mentioned by seller" / "likely" options),
+  `assistant.ts` (the `/assistant` chat; read-only tools over our own search).
+- `src/lib/nl/` — plain English → `SearchSpec`. `rules.ts` is the no-AI parser (always available,
+  tested against `tests/fixtures/nl-queries.ts`); `index.ts` tries Claude first and validates its
+  answer against our own lists, falling back to the rules.
 - `src/seed/` — option catalogue (with verification sources) and demo listings.
 - `samples/feeds/` — example dealer feeds in each format.
 - `scripts/` — migrate, reset, seed, worker, import-feed.

@@ -260,11 +260,14 @@ export function SpecForm({
               onChange={(e) => setRadius(e.target.value)}
               disabled={!town}
             >
-              {[10, 25, 50, 100].map((r) => (
-                <option key={r} value={r}>
-                  {r} miles
-                </option>
-              ))}
+              {/* Keep an unusual radius (e.g. "within 30 miles" typed in plain English) selectable. */}
+              {[...new Set([10, 25, 50, 100, Number(radius) || 50])]
+                .sort((a, b) => a - b)
+                .map((r) => (
+                  <option key={r} value={r}>
+                    {r} miles
+                  </option>
+                ))}
             </select>
           </div>
         </div>

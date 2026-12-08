@@ -5,6 +5,8 @@ import { ResultCard } from "@/components/result-card";
 import { SaveSearchButton } from "@/components/save-search-button";
 import { SpecForm } from "@/components/spec-form";
 import { DeepLinks } from "@/components/deep-links";
+import { NlSearchBox } from "@/components/nl-search-box";
+import { SpecChips } from "@/components/spec-chips";
 import { loadCatalogForUi, swatchFor } from "@/lib/catalog-ui";
 import { trackEvent } from "@/lib/analytics";
 import { loadModelFacets, runSearch, type SearchHit } from "@/lib/search";
@@ -42,6 +44,10 @@ async function SearchBody({
       props: { query, matches: matches.length, nearMisses: nearMisses.length },
     });
   const summary = describeSpec(spec, index);
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+  const nlText = one(params.q)?.slice(0, 500);
+  const via = one(params.via);
+  const notUnderstood = [params.nu ?? []].flat().slice(0, 10);
 
   const list = (hits: SearchHit[]) =>
     hits.map((h) => (
@@ -60,6 +66,27 @@ async function SearchBody({
         <SpecForm key={query} catalog={catalog} models={models} initial={spec} compact />
       </aside>
       <section className="min-w-0 space-y-6">
+        <div className="space-y-3">
+          <NlSearchBox defaultValue={nlText} />
+          {nlText && (
+            <div className="card space-y-2 p-4 text-sm">
+              <p>
+                <span className="text-muted">You asked for:</span> &ldquo;{nlText}&rdquo;
+              </p>
+              <p className="text-muted">
+                {via === "ai"
+                  ? "Here's how we read it. Remove anything we got wrong, or fine-tune it on the left."
+                  : "Here's how we read it (using our keyword reader). Remove anything we got wrong, or fine-tune it on the left."}
+              </p>
+              {notUnderstood.length > 0 && (
+                <p className="rounded-md bg-amber-50 px-3 py-2 text-amber-900">
+                  We didn&apos;t understand: {notUnderstood.join("; ")}. Try picking it on the left.
+                </p>
+              )}
+            </div>
+          )}
+          {query && <SpecChips spec={spec} catalog={index} />}
+        </div>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h1 className="text-2xl font-bold">
@@ -69,7 +96,7 @@ async function SearchBody({
               {summary || "All cars for sale. Add your spec on the left."}
             </p>
           </div>
-          {query && <SaveSearchButton query={query} />}
+          {query && <SaveSearchButton query={query} nl={nlText} />}
         </div>
 
         {matches.length > 0 ? (

@@ -45,7 +45,7 @@ const startOfUtcMonth = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.get
 /** Pence spent on decoding with this provider since `since`. */
 export async function decodeSpend(db: DB, provider: string, since: Date) {
   const [row] = await db
-    .select({ pence: sql<number>`coalesce(sum(${t.apiUsage.costPence}), 0)::int` })
+    .select({ pence: sql<number>`coalesce(sum(${t.apiUsage.costPence}), 0)::float8` })
     .from(t.apiUsage)
     .where(
       and(

@@ -77,6 +77,14 @@ describe("dealer feed import", () => {
     expect(usage).toHaveLength(3);
   });
 
+  it("keeps one vehicle per car when the feed has no VIN or registration", async () => {
+    await importFeed(db, dealerId, csv, { type: "csv" });
+    const first = (await byRef("KP-1045")).vehicleId;
+    expect(first).not.toBeNull();
+    await importFeed(db, dealerId, csv, { type: "csv" });
+    expect((await byRef("KP-1045")).vehicleId).toBe(first);
+  });
+
   it("refuses dealers without consent", async () => {
     const [d] = await db
       .insert(t.dealers)

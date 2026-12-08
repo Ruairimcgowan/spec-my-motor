@@ -335,7 +335,8 @@ export const apiUsage = pgTable(
     provider: text("provider").notNull(), // "mock", "oneauto", "anthropic"
     kind: text("kind").notNull(), // "decode", "ai_parse", "ai_extract", "ai_vision", "ai_chat"
     ref: text("ref"), // VIN/VRM or cache key
-    costPence: integer("cost_pence").notNull().default(0),
+    /** Pence, with decimals: a cheap AI call costs a fraction of a penny. */
+    costPence: doublePrecision("cost_pence").notNull().default(0),
     success: boolean("success").notNull(),
     error: text("error"),
     meta: jsonb("meta"),

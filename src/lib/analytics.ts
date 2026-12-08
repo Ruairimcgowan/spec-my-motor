@@ -7,6 +7,8 @@ import * as t from "@/db/schema";
 
 export type EventName =
   | "search"
+  | "nl_search"
+  | "assistant_message"
   | "saved_search_created"
   | "saved_search_deleted"
   | "alert_sent"
