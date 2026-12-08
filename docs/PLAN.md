@@ -218,6 +218,25 @@ Each phase ends with something working and tested. Don't start the next one unti
 - Supabase vs Neon; Vercel vs other hosting.
 - Which decode provider, after a price/coverage check with 10 real NI registrations.
 - Business model to test first: buyer alert subscription, or dealer pays per lead.
+- **Idea (Dec 2026): license the search to dealers as an embed.** Offer local dealers the
+  spec search (and alerts) as a widget or white-label page on their own website, searching
+  their own stock, in return for listing their cars on SpecMyMotor too. The dealer gets a
+  better search than their website has and extra exposure; we get their stock with written
+  permission. Notes before deciding:
+  - Dealers don't usually charge to have their cars shown elsewhere (in UK classifieds the
+    dealer pays for exposure), so the widget's main job is to make "yes" easy and to make
+    the relationship stick, rather than to avoid a fee.
+  - The real costs and risks are different, and the dealer agreement should cover them:
+    the right to show their **photos** (often taken by a third-party photographer or
+    supplied by a stock-feed company, who may own the copyright), and access to their
+    **stock feed** (some feed and dealer-management-system providers charge to send a feed
+    to a new destination).
+  - Embedded on a dealer's site, the widget would handle their customers' searches and
+    alert sign-ups, so the agreement needs to say who is the data controller (likely the
+    dealer for their widget, with us as processor). Get legal advice on the terms.
+  - Building it later means a per-dealer stock filter, an embeddable page or script with
+    the dealer's branding, and per-dealer usage figures (the analytics page already counts
+    click-throughs per dealer).
 
 **Name: decided — SpecMyMotor.** Still to do (not code tasks):
 
