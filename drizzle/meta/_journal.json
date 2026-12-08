@@ -15,6 +15,13 @@
       "when": 1796688750813,
       "tag": "0001_api_cost_decimal",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796727626426,
+      "tag": "0002_option_descriptions",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,1 @@
+ALTER TABLE "option_catalog" ADD COLUMN "description" text;

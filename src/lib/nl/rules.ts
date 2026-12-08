@@ -29,17 +29,18 @@ const MODEL_PATTERNS: { re: RegExp; make: string; model: string; fuels?: string[
   { re: /\bm340d\b/, make: "BMW", model: "3 Series", fuels: ["Diesel"] },
   { re: /\ba4\b/, make: "Audi", model: "A4" },
   { re: /\bs4\b/, make: "Audi", model: "S4" },
+  { re: /\btaycan\b/, make: "Porsche", model: "Taycan", fuels: ["Electric"] },
 ];
 const MAKES: [RegExp, string][] = [
   [/\bbmw\b|\bbeemer\b|\bbimmer\b/, "BMW"],
   [/\baudi\b/, "Audi"],
+  [/\bporsche\b/, "Porsche"],
 ];
 /**
  * Makes we don't list yet. Recognising them lets us say so honestly (and search for that make,
  * which finds nothing for now) instead of silently showing BMWs and Audis.
  */
 export const OTHER_MAKES: [RegExp, string][] = [
-  [/\bporsche\b/, "Porsche"],
   [/\bmercedes(?:[- ]benz)?\b|\bmerc\b|\bamg\b/, "Mercedes-Benz"],
   [/\bvolkswagen\b|\bvw\b/, "Volkswagen"],
   [/\btesla\b/, "Tesla"],
@@ -82,13 +83,26 @@ const GENERATIONS: [RegExp, string, string][] = [
   [/\bg20\b/, "BMW", "G20"],
   [/\bg80\b/, "BMW", "G80"],
   [/\bb9(\.5)?\b/, "Audi", "B9"],
+  [/\bj1(\.[12])?\b/, "Porsche", "J1"],
 ];
 const BODIES: [RegExp, string[]][] = [
   [/\btouring\b/, ["Touring"]],
   [/\bavant\b/, ["Avant"]],
-  [/\bestate\b|\bwagon\b/, ["Touring", "Avant"]],
+  [/\bcross[\s-]?turismo\b/, ["Cross Turismo"]],
+  [/\bsport[\s-]?turismo\b/, ["Sport Turismo"]],
+  [
+    /\bestate\b|\bwagon\b|\bshooting[\s-]?brake\b/,
+    ["Touring", "Avant", "Sport Turismo", "Cross Turismo"],
+  ],
   [/\bsaloon\b|\bsedan\b/, ["Saloon"]],
 ];
+/** Body names one make uses, so "estate" on a BMW search doesn't also ask for a Sport Turismo. */
+const BODY_MAKE: Record<string, string> = {
+  Touring: "BMW",
+  Avant: "Audi",
+  "Sport Turismo": "Porsche",
+  "Cross Turismo": "Porsche",
+};
 const FUELS: [RegExp, string][] = [
   [/\bdiesel\b/, "Diesel"],
   [/\bpetrol\b|\bgas(oline)?\b/, "Petrol"],
@@ -280,7 +294,11 @@ export function parseQueryRules(
     }
   }
   for (const [re, bodies] of BODIES)
-    for (const _ of spans.matches(text, re)) push("bodies", ...bodies);
+    for (const _ of spans.matches(text, re))
+      push(
+        "bodies",
+        ...bodies.filter((b) => !spec.make || !BODY_MAKE[b] || BODY_MAKE[b] === spec.make),
+      );
   for (const [re, fuel] of FUELS) for (const _ of spans.matches(text, re)) push("fuels", fuel);
   for (const [re, tr] of TRANSMISSIONS)
     for (const _ of spans.matches(text, re)) push("transmissions", tr);

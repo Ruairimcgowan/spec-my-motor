@@ -36,6 +36,53 @@ export const FEATURE_LABELS: Record<string, string> = {
   limited_slip_differential: "Limited-slip differential",
   shadow_line: "Gloss black exterior trim (Shadow Line)",
   carbon_exterior: "Carbon exterior pack",
+  passenger_display: "Passenger display",
+  rear_axle_steering: "Rear-axle steering",
+  night_vision: "Night vision",
+};
+
+/** What each cross-brand feature means, shown on hover in the search form. */
+export const FEATURE_DESCRIPTIONS: Record<string, string> = {
+  heated_front_seats: "Heating in both front seats.",
+  heated_steering_wheel: "A heated steering wheel rim for cold mornings.",
+  ventilated_front_seats: "Fans in the front seats that cool you on hot days.",
+  electric_memory_seats: "Electrically adjusted seats that remember your position.",
+  sports_seats: "Front seats with more side support, for holding you in place in corners.",
+  bucket_seats:
+    "Lightweight carbon-fibre racing seats. Very supportive, but firmer and harder to get in and out of.",
+  keyless_entry: "Unlock, start and lock the car with the key in your pocket.",
+  sunroof: "A glass roof panel, opening or fixed depending on the car.",
+  auto_dimming_mirrors: "Mirrors that darken automatically when lights behind would dazzle you.",
+  ambient_lighting: "Adjustable coloured lighting around the cabin at night.",
+  alarm: "A factory-fitted alarm.",
+  digital_cockpit_navigation:
+    "Digital instruments in place of dials, with built-in navigation on a large screen.",
+  head_up_display: "Projects speed and directions onto the windscreen in your line of sight.",
+  wireless_charging: "A pad that charges compatible phones without a cable.",
+  wifi_hotspot: "Lets passengers connect their devices to the internet through the car.",
+  gesture_control: "Control some functions with hand movements in front of the screen.",
+  premium_audio:
+    "An upgraded branded sound system (e.g. Harman Kardon, Bang & Olufsen, Burmester) with more speakers and power.",
+  reversing_camera: "A camera showing what's behind the car when reversing.",
+  parking_assistant: "The car can steer itself into a parking space.",
+  parking_sensors_front_rear: "Parking sensors at both the front and the rear.",
+  lane_and_collision_warning:
+    "Warns you if you drift out of your lane or might hit something ahead.",
+  adaptive_cruise: "Cruise control that keeps a set distance from the car in front.",
+  cruise_control: "Holds a set speed on the motorway.",
+  auto_high_beam: "Switches between high and low beam for you.",
+  adaptive_headlights:
+    "Advanced headlights that shape the beam to the road and avoid dazzling other drivers.",
+  adaptive_suspension: "Electronically adjustable dampers: choose a softer or a sportier ride.",
+  sport_brakes: "Bigger, stronger brakes, usually with coloured callipers.",
+  carbon_ceramic_brakes: "Very strong, fade-resistant lightweight brakes. Expensive to replace.",
+  limited_slip_differential: "Helps put power down evenly out of corners.",
+  shadow_line: "Gloss black window surrounds and trim instead of chrome.",
+  carbon_exterior: "Carbon-fibre exterior parts such as mirror caps, splitter and spoiler.",
+  passenger_display: "A separate screen in front of the front passenger.",
+  rear_axle_steering:
+    "The rear wheels steer slightly: tighter turning in car parks and more stability at speed.",
+  night_vision: "A thermal camera that spots people and animals in the dark.",
 };
 
 export function featureLabel(feature: string): string {

@@ -31,19 +31,50 @@ describe("plain-English search (rule-based parser)", () => {
   });
 });
 
-describe("makes we don't list yet", () => {
-  it("searches for the asked-for make (finding nothing) instead of silently showing others", () => {
+describe("Porsche Taycan", () => {
+  it("understands Taycan-specific options", () => {
     const { spec, unmatched } = parseQueryRules(
       "porsche taycan with burmester audio, passenger display, adaptive suspension and HUD",
       { catalog },
     );
-    expect(spec.make).toBe("Porsche");
-    // Features still count, so a saved search can alert when one is listed.
-    expect(spec.mustHave).toEqual(
-      expect.arrayContaining(["feature:head_up_display", "feature:adaptive_suspension"]),
+    expect(spec).toMatchObject({ make: "Porsche", models: ["Taycan"] });
+    // "Adaptive suspension" on a Taycan is its adaptive air suspension (1BK).
+    expect(spec.mustHave.sort()).toEqual(["1BK", "9VJ", "JH1", "KS1"]);
+    expect(unmatched).toEqual([]);
+  });
+
+  it("reads Sport Turismo and Cross Turismo as bodies", () => {
+    const body = (t: string) => parseQueryRules(t, { catalog }).spec.bodies;
+    expect(body("Taycan Cross Turismo with air suspension")).toEqual(["Cross Turismo"]);
+    expect(body("taycan sport turismo")).toEqual(["Sport Turismo"]);
+  });
+});
+
+describe("generic requests (no make)", () => {
+  it("reads 'premium sound system' as the cross-brand feature", () => {
+    const { spec, unmatched } = parseQueryRules("an estate with a premium sound system", {
+      catalog,
+    });
+    expect(spec.make).toBeUndefined();
+    expect(spec.mustHave).toEqual(["feature:premium_audio"]);
+    expect(unmatched).toEqual([]);
+  });
+});
+
+describe("makes we don't list yet", () => {
+  it("searches for the asked-for make (finding nothing) instead of silently showing others", () => {
+    const { spec, unmatched } = parseQueryRules(
+      "mercedes c-class with burmester audio, passenger display, massage seats and HUD",
+      { catalog },
     );
-    expect(spec.mustHave.every((r) => r.startsWith("feature:"))).toBe(true);
-    expect(unmatched).toEqual(["burmester audio", "passenger display"]);
+    expect(spec.make).toBe("Mercedes-Benz");
+    // Features still count, so a saved search can alert when one is listed.
+    expect(spec.mustHave.sort()).toEqual([
+      "feature:head_up_display",
+      "feature:passenger_display",
+      "feature:premium_audio",
+    ]);
+    expect(unmatched).toEqual(["massage seats"]);
   });
 
   it("recognises common spellings", () => {

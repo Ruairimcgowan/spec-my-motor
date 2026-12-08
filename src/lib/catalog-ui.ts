@@ -13,6 +13,7 @@ export type UiOption = {
   exclusiveGroup: string | null;
   feature: string | null;
   swatchHex: string | null;
+  description: string | null;
   verified: boolean;
 };
 
@@ -32,6 +33,7 @@ export async function loadCatalogForUi(db: DB): Promise<UiOption[]> {
     exclusiveGroup: r.exclusiveGroup,
     feature: r.feature,
     swatchHex: r.swatchHex,
+    description: r.description,
     verified: r.verified,
   }));
 }

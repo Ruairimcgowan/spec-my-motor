@@ -88,7 +88,9 @@ export class MockDecodeProvider implements DecodeProvider {
     if (demo) {
       const variant = VARIANTS.find(
         (x) => x.variant === demo.vehicle.variant && x.make === demo.vehicle.make,
-      )!;
+      );
+      // Demo Taycans arrive already decoded; the mock has no Porsche builds to return.
+      if (!variant) return null;
       return fromBuild(
         {
           variant,

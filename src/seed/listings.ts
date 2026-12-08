@@ -877,5 +877,190 @@ export function generateListings(): ListingSeed[] {
       out.push(buildListing(r, i++, randomBuild(r, variant(name)), { decoded, status }));
     }
   }
-  return [...out, ...scenarios(r)];
+  // Taycans come from their own random sequence, so adding them didn't change any other car.
+  return [...out, ...scenarios(r), ...taycans(rng(20261208))];
+}
+
+// ---------------------------------------------------------------------------------------------
+// Porsche Taycan (J1). Hand-written rather than generated: Porsche paint and wheel codes aren't in
+// the catalogue (they couldn't be verified), so these cars carry paint names only, and all have
+// decoded build sheets of the Taycan options we do list.
+// ---------------------------------------------------------------------------------------------
+type TaycanSpec = {
+  i: number;
+  variant: string;
+  body: "Saloon" | "Sport Turismo" | "Cross Turismo";
+  year: number;
+  paint: string;
+  powerPs: number;
+  battery: string;
+  drivetrain: "RWD" | "AWD";
+  codes: string[];
+  price: number;
+  mileage: number;
+  dealerSlug: string;
+  status?: ListingSeed["status"];
+};
+
+const TAYCANS: TaycanSpec[] = [
+  {
+    i: 920,
+    variant: "4S",
+    body: "Saloon",
+    year: 2021,
+    paint: "Frozen Blue Metallic",
+    powerPs: 571,
+    battery: "Performance Battery Plus",
+    drivetrain: "AWD",
+    codes: ["9VJ", "JH1", "KS1", "1BK", "4D3", "8LH"],
+    price: 46995,
+    mileage: 31200,
+    dealerSlug: "kestrel-prestige-belfast",
+  },
+  {
+    i: 921,
+    variant: "4",
+    body: "Cross Turismo",
+    year: 2022,
+    paint: "Volcano Grey Metallic",
+    powerPs: 476,
+    battery: "Performance Battery Plus",
+    drivetrain: "AWD",
+    codes: ["1BK", "3FG", "4A4"],
+    price: 49995,
+    mileage: 22800,
+    dealerSlug: "silverbirch-motor-house-ballymena",
+  },
+  {
+    i: 922,
+    variant: "GTS",
+    body: "Sport Turismo",
+    year: 2023,
+    paint: "Jet Black Metallic",
+    powerPs: 598,
+    battery: "Performance Battery Plus",
+    drivetrain: "AWD",
+    codes: ["8LH", "0N5", "1BK", "JH1", "3FG"],
+    price: 74995,
+    mileage: 12400,
+    dealerSlug: "whinstone-performance-coleraine",
+  },
+  {
+    i: 923,
+    variant: "Turbo",
+    body: "Saloon",
+    year: 2020,
+    paint: "Carrara White Metallic",
+    powerPs: 680,
+    battery: "Performance Battery Plus",
+    drivetrain: "AWD",
+    codes: ["1BK", "0N5", "KS1", "9R1"],
+    price: 54995,
+    mileage: 38900,
+    dealerSlug: "larchfield-autos-lisburn",
+  },
+  {
+    i: 924,
+    variant: "Taycan",
+    body: "Saloon",
+    year: 2022,
+    paint: "Ice Grey Metallic",
+    powerPs: 408,
+    battery: "Performance Battery",
+    drivetrain: "RWD",
+    codes: ["4A4"],
+    price: 39995,
+    mileage: 27600,
+    dealerSlug: "harbourview-autos-bangor",
+  },
+  {
+    i: 925,
+    variant: "4S",
+    body: "Saloon",
+    year: 2025,
+    paint: "Gentian Blue Metallic",
+    powerPs: 544,
+    battery: "Performance Battery",
+    drivetrain: "AWD",
+    codes: ["9VJ", "JH1", "KS1", "4D3", "1BK"],
+    price: 89995,
+    mileage: 4100,
+    dealerSlug: "kestrel-prestige-belfast",
+  },
+  {
+    i: 926,
+    variant: "Turbo S",
+    body: "Saloon",
+    year: 2021,
+    paint: "Jet Black Metallic",
+    powerPs: 761,
+    battery: "Performance Battery Plus",
+    drivetrain: "AWD",
+    codes: ["9VJ", "0N5", "9R1", "KS1", "JH1", "8LH", "1BK", "4D3"],
+    price: 64995,
+    mileage: 24300,
+    dealerSlug: "loughshore-premium-craigavon",
+  },
+  {
+    i: 927,
+    variant: "4S",
+    body: "Cross Turismo",
+    year: 2024,
+    paint: "Frozen Blue Metallic",
+    powerPs: 571,
+    battery: "Performance Battery Plus",
+    drivetrain: "AWD",
+    codes: ["1BK", "3FG", "KS1"],
+    price: 79995,
+    mileage: 9800,
+    dealerSlug: "ravensdale-car-co-newry",
+    status: "sold",
+  },
+];
+
+function taycans(r: R): ListingSeed[] {
+  return TAYCANS.map((t) => {
+    const name = `Taycan${t.variant === "Taycan" ? "" : ` ${t.variant}`}`;
+    const highlights = t.codes.map((c) => nameOf("Porsche", c));
+    return {
+      ref: `DEMO-${t.i}`,
+      dealerSlug: t.dealerSlug,
+      status: t.status ?? "live",
+      daysAgo: between(r, 0, 40),
+      price: t.price,
+      mileage: t.mileage,
+      vrm: fakeNiVrm(r),
+      vin: fakeVin(r, "WP0"),
+      title: `${t.year} Porsche ${name}${t.body === "Saloon" ? "" : ` ${t.body}`}`,
+      description: [
+        `${t.year} Porsche ${name} ${t.body.toLowerCase()} in ${t.paint}, ${t.battery}.`,
+        `Highlights: ${highlights.join(", ")}.`,
+        "Full Porsche service history. Two keys. Balance of battery warranty.",
+      ].join(" "),
+      vehicle: {
+        make: "Porsche",
+        model: "Taycan",
+        generation: "J1",
+        body: t.body,
+        trim: t.variant,
+        variant: t.variant,
+        engine: `Electric, ${t.battery}`,
+        fuel: "Electric",
+        powerPs: t.powerPs,
+        transmission: "Automatic",
+        drivetrain: t.drivetrain,
+        modelYear: t.year,
+        firstRegistered: `${t.year}-${String(between(r, 1, 12)).padStart(2, "0")}-01`,
+        paintCode: null,
+        paintName: t.paint,
+        interiorCode: null,
+        interiorName: "Black leather",
+        wheelCode: null,
+        wheelName: null,
+        decoded: true,
+      },
+      options: t.codes.map((code) => ({ code, source: "build_sheet" as const, confidence: 1 })),
+      buildSheet: { paint: "", wheel: null, upholstery: null, codes: t.codes },
+    };
+  });
 }

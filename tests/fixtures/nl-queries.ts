@@ -114,7 +114,7 @@ export const NL_FIXTURES: NlFixture[] = [
       make: "BMW",
       models: ["3 Series"],
       fuels: ["Diesel"],
-      bodies: ["Touring", "Avant"],
+      bodies: ["Touring"], // a BMW estate is a Touring
       mustHave: ["337", "3AG"],
     },
     unmatched: ["a towbar"],

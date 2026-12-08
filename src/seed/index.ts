@@ -9,6 +9,7 @@ import type { DB } from "@/db/client";
 import * as t from "@/db/schema";
 import { catalogSeed, trimStandardSeed } from "./catalog";
 import { dealerSeed } from "./dealers";
+import { OPTION_DESCRIPTIONS } from "./descriptions";
 import { generateListings } from "./listings";
 
 const catalogRow = (c: (typeof catalogSeed)[number]) => ({
@@ -22,6 +23,7 @@ const catalogRow = (c: (typeof catalogSeed)[number]) => ({
   exclusiveGroup: c.exclusiveGroup ?? null,
   feature: c.feature ?? null,
   swatchHex: c.swatchHex ?? null,
+  description: OPTION_DESCRIPTIONS[`${c.make}:${c.code}`] ?? null,
   verified: c.verified,
   sourceNote: c.source,
 });
@@ -58,6 +60,7 @@ export async function seedCatalog(db: DB) {
             exclusiveGroup: row.exclusiveGroup,
             feature: row.feature,
             swatchHex: row.swatchHex,
+            description: row.description,
             verified: row.verified,
             sourceNote: row.sourceNote,
           },

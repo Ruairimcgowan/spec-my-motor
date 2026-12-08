@@ -226,6 +226,8 @@ export const optionCatalog = pgTable(
     feature: text("feature"),
     /** Approximate display colour for paint swatches (UI only). */
     swatchHex: text("swatch_hex"),
+    /** Plain-English explanation shown when hovering over the option (UI only). */
+    description: text("description"),
     /** Where the code/name was verified, and whether it was. */
     verified: boolean("verified").notNull().default(false),
     sourceNote: text("source_note"),

@@ -1,5 +1,5 @@
 /**
- * Seed option catalogue for BMW G20 3 Series, BMW G80 M3 and Audi B9 A4/S4.
+ * Seed option catalogue for BMW G20 3 Series, BMW G80 M3, Audi B9 A4/S4 and Porsche Taycan (J1).
  *
  * ACCURACY POLICY (owner asked for "strict"):
  * - Every entry records where its code/name was checked (`source`) and whether it is `verified`.
@@ -18,7 +18,7 @@
  */
 
 export type CatalogSeedEntry = {
-  make: "BMW" | "Audi";
+  make: "BMW" | "Audi" | "Porsche";
   code: string;
   name: string;
   category:
@@ -112,12 +112,20 @@ const S = {
   chipfixxA4: "Chipfixx Audi A4 paint codes — https://www.chipfixx.ca/pages/audi-a4-paint-codes",
   paintscratchA4:
     "PaintScratch Audi A4 colours — https://www.paintscratch.com/touch_up_paint/Audi/A4.html",
+  // Porsche. Porsche's configurator could not be read directly from this build environment, so
+  // every Taycan code is verified: false until checked against a build sheet or Porsche guide.
+  porscheConfigurator:
+    "Porsche configurator option lists for Taycan builds (codes seen in configurator links, Dec 2026) — https://configurator.porsche.com/en-GB/model/Y1AFH1",
+  buildvinPorsche: "BuildVIN Porsche option code list — https://buildvin.com/porsche/codes/",
+  taycanForumCodes:
+    "Taycan Forum: 'Code numbers for Taycan equipment, options and packages (full list)' (community list, seen via search; the page blocks automated reading) — https://www.taycanforum.com/forum/threads/code-numbers-for-taycan-equipment-options-and-package-full-list.2818/",
 };
 
 const G20 = ["G20"];
 const G80 = ["G80"];
 const G20_G80 = ["G20", "G80"];
 const B9 = ["B9"];
+const J1 = ["J1"];
 
 export const catalogSeed: CatalogSeedEntry[] = [
   // ============================================================================================
@@ -1144,6 +1152,108 @@ export const catalogSeed: CatalogSeedEntry[] = [
     appliesTo: B9,
     verified: false,
     source: `${S.audiBlogB9} (S line only, requires Technology Pack). Other contents not modelled.`,
+  },
+  // ============================================================================================
+  // Porsche Taycan (J1) — only options whose codes appear in Porsche's configurator option lists
+  // ============================================================================================
+  {
+    make: "Porsche",
+    code: "9VJ",
+    name: "Burmester 3D High-End Surround Sound System",
+    category: "audio",
+    feature: "premium_audio",
+    appliesTo: J1,
+    verified: false,
+    source: `${S.porscheConfigurator}; ${S.taycanForumCodes} ("9VJ Burmester 1455 W 3D surround sound system with 21 loudspeakers")`,
+  },
+  {
+    make: "Porsche",
+    code: "JH1",
+    name: "Passenger Display",
+    category: "tech",
+    feature: "passenger_display",
+    appliesTo: J1,
+    verified: false,
+    source: `${S.porscheConfigurator} ("Passenger Display"); ${S.buildvinPorsche} ("With display for the front passenger")`,
+  },
+  {
+    make: "Porsche",
+    code: "KS1",
+    name: "Head-Up Display",
+    category: "tech",
+    feature: "head_up_display",
+    appliesTo: J1,
+    verified: false,
+    source: `${S.porscheConfigurator}; ${S.buildvinPorsche} ("Head-up display")`,
+  },
+  {
+    make: "Porsche",
+    code: "8LH",
+    name: "Sport Chrono Package",
+    category: "performance",
+    appliesTo: J1,
+    verified: false,
+    source: `${S.porscheConfigurator} ("Sport Chrono Package"); ${S.buildvinPorsche} ("Sport Chrono Plus package")`,
+  },
+  {
+    make: "Porsche",
+    code: "0N5",
+    name: "Rear-axle steering",
+    category: "performance",
+    feature: "rear_axle_steering",
+    appliesTo: J1,
+    verified: false,
+    source: `${S.porscheConfigurator}; ${S.buildvinPorsche} ("Rear axle steering")`,
+  },
+  {
+    make: "Porsche",
+    code: "9R1",
+    name: "Night Vision Assist",
+    category: "driver_assistance",
+    feature: "night_vision",
+    appliesTo: J1,
+    verified: false,
+    source: `${S.porscheConfigurator}; ${S.buildvinPorsche} ("with night-vision system")`,
+  },
+  {
+    make: "Porsche",
+    code: "1BK",
+    name: "Adaptive air suspension (incl. PASM)",
+    category: "performance",
+    feature: "adaptive_suspension",
+    appliesTo: J1,
+    verified: false,
+    source: `${S.porscheConfigurator}; ${S.buildvinPorsche} ("Four-corner air suspension with electronic damping control")`,
+  },
+  {
+    make: "Porsche",
+    code: "3FG",
+    name: "Panoramic roof, fixed",
+    category: "comfort",
+    feature: "sunroof",
+    appliesTo: J1,
+    verified: false,
+    source: `${S.porscheConfigurator}; ${S.buildvinPorsche} ("Glass roof")`,
+  },
+  {
+    make: "Porsche",
+    code: "4D3",
+    name: "Seat ventilation, front",
+    category: "comfort",
+    feature: "ventilated_front_seats",
+    appliesTo: J1,
+    verified: false,
+    source: `${S.porscheConfigurator}; ${S.buildvinPorsche} ("Seat ventilation in front")`,
+  },
+  {
+    make: "Porsche",
+    code: "4A4",
+    name: "Seat heating, front and rear",
+    category: "comfort",
+    feature: "heated_front_seats",
+    appliesTo: J1,
+    verified: false,
+    source: `${S.porscheConfigurator}; ${S.buildvinPorsche} ("Heated seats, front/rear")`,
   },
 ];
 

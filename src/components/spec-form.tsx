@@ -1,19 +1,21 @@
 "use client";
 
 /**
- * The search form. Holds the spec being built and, on submit, navigates to /search?… so the
- * page (and its URL) always reflects the search. Options are grouped by category; each can be
+ * The search form. Holds the spec being built and navigates to /search?… as soon as a choice
+ * changes (typed boxes apply on Enter or when you leave them), so the page and its URL always
+ * reflect the search. Options are grouped by category; each can be
  * set to "Must have", "Nice to have" or left as "Any". Packs can be expanded to see what's in them.
  */
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import type { UiOption } from "@/lib/catalog-ui";
 import { CATEGORY_LABELS, CATEGORY_ORDER } from "@/lib/format";
-import { FEATURE_LABELS } from "@/lib/matching/catalog";
+import { FEATURE_DESCRIPTIONS, FEATURE_LABELS } from "@/lib/matching/catalog";
 import { NI_TOWNS } from "@/lib/matching/geo";
 import type { ModelFacet } from "@/lib/search";
 import type { SearchSpec } from "@/lib/spec";
 import { searchHref } from "@/lib/spec-url";
+import { InfoTip } from "./info-tip";
 
 type Want = "any" | "nice" | "must";
 
@@ -47,6 +49,10 @@ export function SpecForm({
   const [allOptions, setAllOptions] = useState(!!initial.allOptions);
   const [near, setNear] = useState(String(initial.maxMissing ?? 2));
   const [openPacks, setOpenPacks] = useState<Record<string, boolean>>({});
+  // Bumped by every user change; an effect then applies the search with the updated state.
+  const [changes, setChanges] = useState(0);
+  const changed = () => setChanges((n) => n + 1);
+  const [pending, startTransition] = useTransition();
 
   // Keep a make we don't list (e.g. from a plain-English search) selectable, so it isn't lost.
   const makes = useMemo(() => {
@@ -103,9 +109,14 @@ export function SpecForm({
     return Object.entries(FEATURE_LABELS).filter(([k]) => present.has(k));
   }, [catalog]);
 
-  const toggle = (list: string[], set: (v: string[]) => void, v: string) =>
+  const toggle = (list: string[], set: (v: string[]) => void, v: string) => {
     set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
-  const setWant = (ref: string, w: Want) => setWants((prev) => ({ ...prev, [ref]: w }));
+    changed();
+  };
+  const setWant = (ref: string, w: Want) => {
+    setWants((prev) => ({ ...prev, [ref]: w }));
+    changed();
+  };
 
   function changeMake(m: string) {
     setMake(m);
@@ -116,6 +127,7 @@ export function SpecForm({
     setWants((prev) =>
       Object.fromEntries(Object.entries(prev).filter(([k]) => k.startsWith("feature:"))),
     );
+    changed();
   }
 
   function buildSpec(): SearchSpec {
@@ -144,10 +156,54 @@ export function SpecForm({
     };
   }
 
+  function apply() {
+    const href = searchHref(buildSpec());
+    // Keep the scroll position: the results update beside the form.
+    startTransition(() => router.push(href, { scroll: false }));
+  }
+
+  useEffect(() => {
+    if (changes > 0) apply();
+    // apply() reads the latest state; it should run only when the user changes something.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [changes]);
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
-    router.push(searchHref(buildSpec()));
+    apply();
   }
+
+  /** Typed boxes apply when you leave them (or press Enter), not on every keystroke. */
+  const applyIfEdited = (before: number | undefined, value: string) => {
+    if (value !== (before?.toString() ?? "")) changed();
+  };
+
+  /** The hover text for an option: what it is, what a pack contains, and how sure we are. */
+  const optionTip = (o: UiOption) =>
+    o.description || o.isPack || !o.verified ? (
+      <>
+        {o.description && <p>{o.description}</p>}
+        {o.isPack && (
+          <>
+            <p className="mt-2 font-semibold">In this pack:</p>
+            {o.packContents.length ? (
+              <ul className="ml-4 list-disc">
+                {o.packContents.map((c) => (
+                  <li key={c}>{byCode.get(c)?.name ?? c}</li>
+                ))}
+              </ul>
+            ) : (
+              <p>Not yet confirmed.</p>
+            )}
+          </>
+        )}
+        {!o.verified && (
+          <p className="mt-2 text-amber-800">
+            We haven&apos;t yet confirmed this code against a manufacturer guide.
+          </p>
+        )}
+      </>
+    ) : null;
 
   const wantRow = (ref: string, label: React.ReactNode, extra?: React.ReactNode) => (
     <div key={ref} className="py-1.5">
@@ -209,6 +265,7 @@ export function SpecForm({
               placeholder="£ any"
               value={priceMax}
               onChange={(e) => setPriceMax(e.target.value)}
+              onBlur={() => applyIfEdited(initial.priceMax, priceMax)}
             />
           </div>
           <div>
@@ -222,6 +279,7 @@ export function SpecForm({
               placeholder="any"
               value={yearMin}
               onChange={(e) => setYearMin(e.target.value)}
+              onBlur={() => applyIfEdited(initial.yearMin, yearMin)}
             />
           </div>
           <div>
@@ -235,6 +293,7 @@ export function SpecForm({
               placeholder="any"
               value={milesMax}
               onChange={(e) => setMilesMax(e.target.value)}
+              onBlur={() => applyIfEdited(initial.mileageMax, milesMax)}
             />
           </div>
         </div>
@@ -247,7 +306,10 @@ export function SpecForm({
               id="town"
               className="input"
               value={town}
-              onChange={(e) => setTown(e.target.value)}
+              onChange={(e) => {
+                setTown(e.target.value);
+                changed();
+              }}
             >
               <option value="">Anywhere in NI</option>
               {NI_TOWNS.map((t) => (
@@ -263,7 +325,10 @@ export function SpecForm({
               id="radius"
               className="input"
               value={radius}
-              onChange={(e) => setRadius(e.target.value)}
+              onChange={(e) => {
+                setRadius(e.target.value);
+                changed();
+              }}
               disabled={!town}
             >
               {/* Keep an unusual radius (e.g. "within 30 miles" typed in plain English) selectable. */}
@@ -314,7 +379,8 @@ export function SpecForm({
                   checked={wheels.includes(w.code)}
                   onChange={() => toggle(wheels, setWheels, w.code)}
                 />
-                {w.name} <span className="font-mono text-xs text-muted">{w.code}</span>
+                <InfoTip label={w.name}>{optionTip(w)}</InfoTip>
+                <span className="font-mono text-xs text-muted">{w.code}</span>
               </label>
             ))}
           </div>
@@ -330,7 +396,9 @@ export function SpecForm({
         </div>
         {useFeatures && (
           <div className="card divide-y divide-line px-3">
-            {features.map(([k, label]) => wantRow(`feature:${k}`, label))}
+            {features.map(([k, label]) =>
+              wantRow(`feature:${k}`, <InfoTip label={label}>{FEATURE_DESCRIPTIONS[k]}</InfoTip>),
+            )}
           </div>
         )}
         {!useFeatures && (
@@ -350,7 +418,8 @@ export function SpecForm({
                     wantRow(
                       o.code,
                       <span>
-                        {o.name} <span className="font-mono text-xs text-muted">{o.code}</span>
+                        <InfoTip label={o.name}>{optionTip(o)}</InfoTip>{" "}
+                        <span className="font-mono text-xs text-muted">{o.code}</span>
                         {o.isPack && (
                           <button
                             type="button"
@@ -386,7 +455,10 @@ export function SpecForm({
             type="checkbox"
             className="mt-1"
             checked={allOptions}
-            onChange={(e) => setAllOptions(e.target.checked)}
+            onChange={(e) => {
+              setAllOptions(e.target.checked);
+              changed();
+            }}
           />
           <span>
             <strong>I want all the options</strong>
@@ -400,7 +472,10 @@ export function SpecForm({
           <select
             className="input w-auto py-1"
             value={near}
-            onChange={(e) => setNear(e.target.value)}
+            onChange={(e) => {
+              setNear(e.target.value);
+              changed();
+            }}
           >
             {[0, 1, 2, 3].map((n) => (
               <option key={n} value={n}>
@@ -413,8 +488,8 @@ export function SpecForm({
       </section>
 
       <div className="flex gap-2">
-        <button type="submit" className="btn-primary flex-1">
-          Find my car
+        <button type="submit" className="btn-primary flex-1" disabled={pending}>
+          {pending ? "Updating…" : "Find my car"}
         </button>
         <button type="button" className="btn-secondary" onClick={() => router.push("/search")}>
           Reset

@@ -10,9 +10,11 @@ import { NlSearchBox } from "@/components/nl-search-box";
 import { SpecChips } from "@/components/spec-chips";
 import { loadCatalogForUi, swatchFor } from "@/lib/catalog-ui";
 import { TrackView } from "@/components/track-view";
+import { TrimMap } from "@/components/trim-map";
 import { loadModelFacets, runSearch, type SearchHit } from "@/lib/search";
 import { specFromSearchParams, specToSearchParams } from "@/lib/spec-url";
 import { describeSpec } from "@/lib/spec-describe";
+import { trimCounts, trimGuideFor } from "@/lib/trims";
 
 export const metadata: Metadata = { title: "Search by spec" };
 
@@ -70,6 +72,31 @@ async function SearchBody({
       </div>
     ));
   const compareCount = matches.length + nearMisses.length;
+
+  // Trim maps for the models being searched: the chosen ones, or the one model every result is.
+  const resultModels = [...new Set(matches.map((h) => `${h.card.make}|${h.card.model}`))];
+  const mapModels = (
+    spec.make && spec.models?.length
+      ? spec.models.map((m) => `${spec.make}|${m}`)
+      : resultModels.length === 1
+        ? resultModels
+        : []
+  ).slice(0, 2);
+  const trimMaps = mapModels.flatMap((key) => {
+    const [make, model] = key.split("|");
+    const guide = trimGuideFor(make, model);
+    if (!guide) return [];
+    const cars = matches.filter((h) => h.card.make === make && h.card.model === model);
+    return [
+      {
+        guide,
+        counts: trimCounts(
+          guide,
+          cars.map((h) => h.card),
+        ),
+      },
+    ];
+  });
 
   return (
     <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
@@ -129,6 +156,10 @@ async function SearchBody({
           </div>
           {query && <SaveSearchButton query={query} nl={nlText} />}
         </div>
+
+        {trimMaps.map((m) => (
+          <TrimMap key={m.guide.model} guide={m.guide} counts={m.counts} />
+        ))}
 
         {compareCount > 1 && (
           <form id="compare" action="/compare" className="flex items-center gap-3 text-sm">
