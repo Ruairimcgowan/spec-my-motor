@@ -9,7 +9,7 @@ type Turn =
   | { role: "user"; text: string }
   | ({ role: "assistant" } & Pick<
       AssistantActionResult,
-      "text" | "status" | "cars" | "searchHref"
+      "text" | "status" | "cars" | "searchHref" | "compareHref"
     >);
 
 const EXAMPLES = [
@@ -58,6 +58,7 @@ export function AssistantChat() {
           status: "error",
           cars: [],
           searchHref: null,
+          compareHref: null,
         };
       }
       setTurns((cur) => [...cur, { role: "assistant", ...reply }]);
@@ -111,6 +112,11 @@ export function AssistantChat() {
               {t.searchHref && (
                 <Link href={t.searchHref} className="inline-block text-brand underline">
                   Open this search (and save it for alerts)
+                </Link>
+              )}
+              {t.compareHref && (
+                <Link href={t.compareHref} className="ml-4 inline-block text-brand underline">
+                  See the full comparison
                 </Link>
               )}
               {t.status === "signed_out" && (

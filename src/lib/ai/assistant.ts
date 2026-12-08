@@ -3,7 +3,8 @@
  * read-only tools over our own database:
  *   - search_cars: runs a search spec through the normal deterministic search;
  *   - get_car: one car's build sheet, with each option's evidence label;
- *   - find_options: looks up option codes in the catalogue.
+ *   - find_options: looks up option codes in the catalogue;
+ *   - compare_cars: two to four cars side by side (the options where they differ).
  * It cannot change anything, and whether a car matches is always decided by the matcher — the
  * assistant only chooses the filters and explains the results.
  *
@@ -14,6 +15,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import type { DB } from "@/db/client";
 import { loadCarDetail } from "@/lib/car-detail";
+import { compareCars, MAX_COMPARE } from "@/lib/compare";
 import { config } from "@/lib/config";
 import { evidenceBadge } from "@/lib/matching";
 import { buildQuerySystemPrompt, aiQuerySchema, aiQueryToSpec } from "@/lib/nl";
@@ -28,6 +30,8 @@ export type AssistantReply = {
   /** Listing ids the assistant looked at, for showing cards under the reply. */
   listingIds: number[];
   searchHref: string | null;
+  /** Set when the assistant compared cars: a link to the same comparison page. */
+  compareHref: string | null;
   status: "ok" | "off" | "over_budget" | "refused" | "error";
 };
 
@@ -68,6 +72,22 @@ export const ASSISTANT_TOOLS: Anthropic.Beta.BetaTool[] = [
     },
   },
   {
+    name: "compare_cars",
+    description:
+      "Compare 2 to 4 cars side by side: price, mileage, year, colour, and the options where they differ (with each car's evidence). Options all of them share are listed once.",
+    input_schema: {
+      type: "object",
+      properties: {
+        listingIds: {
+          type: "array",
+          items: { type: "integer" },
+          description: "2 to 4 listing ids",
+        },
+      },
+      required: ["listingIds"],
+    },
+  },
+  {
     name: "find_options",
     description:
       "Look up factory options in the catalogue by words in their name (e.g. 'seat', 'sound'). Returns codes you can use in search_cars.",
@@ -89,6 +109,7 @@ How to help:
 - Use the tools to answer; never claim a car has or lacks an option unless a tool result says so.
 - Be exact about evidence. "Build sheet" options are factory facts. Anything else must be described as the tool labels it: "standard on this trim", "mentioned by the seller" or "likely (from photos)". Never present those as certain.
 - Near misses are useful: say what each one is missing.
+- To compare cars, use compare_cars rather than calling get_car for each.
 - Link to cars as /cars/<listingId> and keep replies short: a sentence or two, then a short list.
 - You can't contact dealers, reserve cars, value cars or give finance advice; say so and suggest the dealer's details on the car page.
 - If a request isn't about finding or understanding cars on SpecMyMotor, say briefly that you can only help with that.
@@ -98,7 +119,13 @@ The search_cars filters follow these rules:
 ${base}`;
 }
 
-type ToolCtx = { db: DB; models: ModelInfo[]; listingIds: Set<number>; lastSearch: string | null };
+type ToolCtx = {
+  db: DB;
+  models: ModelInfo[];
+  listingIds: Set<number>;
+  lastSearch: string | null;
+  lastCompare: string | null;
+};
 
 async function runTool(name: string, input: unknown, ctx: ToolCtx): Promise<string> {
   const catalog = await loadCatalogRows(ctx.db);
@@ -159,6 +186,39 @@ async function runTool(name: string, input: unknown, ctx: ToolCtx): Promise<stri
       })),
     });
   }
+  if (name === "compare_cars") {
+    const { listingIds } = z
+      .object({ listingIds: z.array(z.number().int()).min(2).max(MAX_COMPARE) })
+      .parse(input);
+    const { cars, rows } = await compareCars(ctx.db, listingIds);
+    if (cars.length < 2) return JSON.stringify({ error: "Need at least two valid listing ids" });
+    for (const c of cars) ctx.listingIds.add(c.listing.id);
+    ctx.lastCompare = `/compare?${cars.map((c) => `id=${c.listing.id}`).join("&")}`;
+    return JSON.stringify({
+      cars: cars.map((c) => ({
+        listingId: c.listing.id,
+        title: c.listing.title,
+        status: c.listing.status,
+        price: c.listing.price,
+        mileage: c.listing.mileage,
+        year: c.vehicle?.modelYear ?? null,
+        paint: c.vehicle?.paintName ?? null,
+        dealer: `${c.dealer.name}, ${c.dealer.town ?? ""}`,
+        hasBuildSheet: !!c.vehicle?.decodedAt,
+      })),
+      sharedOptions: rows.filter((r) => !r.differs).map((r) => r.name),
+      differences: rows
+        .filter((r) => r.differs)
+        .map((r) => ({
+          option: r.name,
+          byCar: r.cells.map((cell, i) => ({
+            listingId: cars[i].listing.id,
+            has: cell ? (evidenceBadge(cell.evidence) ?? "Build sheet") : "No",
+          })),
+        })),
+      comparePage: ctx.lastCompare,
+    });
+  }
   if (name === "find_options") {
     const { make, words } = z
       .object({ make: z.string().nullable(), words: z.string() })
@@ -176,7 +236,7 @@ async function runTool(name: string, input: unknown, ctx: ToolCtx): Promise<stri
 
 export async function askAssistant(db: DB, history: ChatTurn[]): Promise<AssistantReply> {
   const provider = getAiProvider();
-  const none = { listingIds: [], searchHref: null };
+  const none = { listingIds: [], searchHref: null, compareHref: null };
   if (!provider)
     return {
       ...none,
@@ -189,7 +249,7 @@ export async function askAssistant(db: DB, history: ChatTurn[]): Promise<Assista
   for (const f of facets)
     if (!models.some((m) => m.make === f.make && m.model === f.model))
       models.push({ make: f.make, model: f.model, generation: f.generation });
-  const ctx: ToolCtx = { db, models, listingIds: new Set(), lastSearch: null };
+  const ctx: ToolCtx = { db, models, listingIds: new Set(), lastSearch: null, lastCompare: null };
   const model = config.ai.modelChat;
 
   const messages: Anthropic.Beta.BetaMessageParam[] = history
@@ -259,6 +319,7 @@ export async function askAssistant(db: DB, history: ChatTurn[]): Promise<Assista
         text: text || "Sorry, I couldn't finish that. Try asking in a different way.",
         listingIds: [...ctx.listingIds].slice(0, 8),
         searchHref: ctx.lastSearch,
+        compareHref: ctx.lastCompare,
         status: "ok",
       };
     }

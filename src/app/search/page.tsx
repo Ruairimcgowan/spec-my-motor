@@ -47,14 +47,21 @@ async function SearchBody({
 
   const list = (hits: SearchHit[]) =>
     hits.map((h) => (
-      <ResultCard
-        key={h.card.listingId}
-        card={h.card}
-        result={h.result}
-        query={query}
-        swatch={swatchFor(catalog, h.card.make, h.card.paintCode, h.card.paintName)}
-      />
+      <div key={h.card.listingId} className="relative">
+        <ResultCard
+          card={h.card}
+          result={h.result}
+          query={query}
+          swatch={swatchFor(catalog, h.card.make, h.card.paintCode, h.card.paintName)}
+        />
+        {/* Sits over the card's corner; belongs to the compare form via the form attribute. */}
+        <label className="absolute right-3 bottom-3 flex cursor-pointer items-center gap-1.5 rounded-md bg-white/90 px-2 py-1 text-xs text-muted hover:text-foreground">
+          <input type="checkbox" name="id" value={h.card.listingId} form="compare" />
+          Compare
+        </label>
+      </div>
     ));
+  const compareCount = matches.length + nearMisses.length;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
@@ -104,6 +111,13 @@ async function SearchBody({
           </div>
           {query && <SaveSearchButton query={query} nl={nlText} />}
         </div>
+
+        {compareCount > 1 && (
+          <form id="compare" action="/compare" className="flex items-center gap-3 text-sm">
+            <button className="btn-secondary py-1">Compare ticked cars</button>
+            <span className="text-muted">Tick 2 to 4 cars below.</span>
+          </form>
+        )}
 
         {matches.length > 0 ? (
           <div className="space-y-3">{list(matches)}</div>

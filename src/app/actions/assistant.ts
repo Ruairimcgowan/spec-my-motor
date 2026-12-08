@@ -24,10 +24,11 @@ export type AssistantActionResult = {
   status: "ok" | "off" | "over_budget" | "refused" | "error" | "signed_out" | "limit";
   cars: CarLink[];
   searchHref: string | null;
+  compareHref: string | null;
 };
 
 export async function assistantAction(history: ChatTurn[]): Promise<AssistantActionResult> {
-  const empty = { cars: [], searchHref: null };
+  const empty = { cars: [], searchHref: null, compareHref: null };
   const user = await getCurrentUser();
   if (!user)
     return { ...empty, status: "signed_out", text: "Please sign in to use the assistant." };
@@ -83,5 +84,11 @@ export async function assistantAction(history: ChatTurn[]): Promise<AssistantAct
       .map((id) => rows.find((r) => r.id === id))
       .filter((r) => r !== undefined);
   }
-  return { text: reply.text, status: reply.status, cars, searchHref: reply.searchHref };
+  return {
+    text: reply.text,
+    status: reply.status,
+    cars,
+    searchHref: reply.searchHref,
+    compareHref: reply.compareHref,
+  };
 }

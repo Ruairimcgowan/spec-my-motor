@@ -47,6 +47,7 @@ and alerts appear at `/admin/outbox` (and the sign-in page shows the link direct
 | `/`                                     | Landing page with the plain-English search box                                                     |
 | `/search`                               | Search by spec: must-haves, nice-to-haves, score, near misses, links to other sites                |
 | `/cars/<id>`                            | A car, with its **Build sheet** tab (every option labelled by evidence)                            |
+| `/compare?id=1&id=2`                    | Two to four cars side by side (tick "Compare" on search results)                                   |
 | `/account`                              | Saved searches and alerts; download or delete your data                                            |
 | `/assistant`                            | Chat assistant (signed in, AI switched on)                                                         |
 | `/how-it-works`, `/dealers`, `/privacy` | Public information pages (privacy notice is a **draft for legal review**)                          |

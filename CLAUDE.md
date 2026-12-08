@@ -36,6 +36,7 @@ The full product plan is in `docs/PLAN.md`. Read it before making architectural 
   `analytics.ts` is the pilot metrics page (saved searches, alerts, click-throughs, per dealer).
 - `src/lib/analytics.ts` — first-party event log. Page views are sent from the browser
   (`<TrackView>`), never during server render (renders can run twice per request).
+- `src/lib/compare.ts` — side-by-side comparison (`/compare` and the assistant's `compare_cars`).
 - `src/lib/privacy.ts` — data export, account deletion and retention (the privacy page quotes it).
 - `src/lib/jobs/` + `src/lib/worker.ts` — Postgres job queue and the worker tick (feeds, jobs, alerts).
 - `src/lib/ai/` — the optional AI layer (kill switch: `AI_ENABLED=false`): `provider.ts` (Claude via the

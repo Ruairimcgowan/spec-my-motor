@@ -368,4 +368,46 @@ describe("assistant", () => {
     )[0];
     expect(result.is_error).toBe(true);
   });
+
+  it("compares cars side by side and links to the comparison page", async () => {
+    const ids = (
+      await db.select({ id: t.listings.id }).from(t.listings).orderBy(t.listings.id).limit(2)
+    ).map((r) => r.id);
+    const fake = new FakeProvider(
+      [],
+      [
+        msg(
+          [
+            {
+              type: "tool_use",
+              id: "tu1",
+              name: "compare_cars",
+              input: { listingIds: ids },
+            } as Anthropic.Beta.BetaToolUseBlock,
+          ],
+          "tool_use",
+        ),
+        msg(
+          [
+            {
+              type: "text",
+              text: "Here's how they differ.",
+              citations: null,
+            } as Anthropic.Beta.BetaTextBlock,
+          ],
+          "end_turn",
+        ),
+      ],
+    );
+    setAiProviderForTests(fake);
+    const r = await askAssistant(db, [{ role: "user", text: "Compare those two" }]);
+    expect(r.compareHref).toBe(`/compare?id=${ids[0]}&id=${ids[1]}`);
+    expect(r.listingIds).toEqual(ids);
+    const result = (
+      fake.messageCalls[1].messages.at(-1)!.content as Anthropic.Beta.BetaToolResultBlockParam[]
+    )[0];
+    const body = JSON.parse(String(result.content));
+    expect(body.cars).toHaveLength(2);
+    expect(Array.isArray(body.differences)).toBe(true);
+  });
 });
