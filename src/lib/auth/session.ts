@@ -1,4 +1,5 @@
 /** Cookie-based session helpers for Next.js server components and server actions. */
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db/client";
@@ -10,6 +11,7 @@ export const SESSION_COOKIE = "smm_session";
 export async function getCurrentUser(): Promise<SessionUser | null> {
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!token) return null;
+  await io(); // the session expiry check reads the current time: always per request
   return userForSessionToken(getDb(), token);
 }
 

@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getDb } from "@/db/client";
@@ -168,6 +169,7 @@ async function DeletedNotice({ searchParams }: { searchParams: PageProps<"/">["s
 }
 
 async function Stats() {
+  await io(); // reads live data (and the time): render per request
   const s = await siteStats(getDb());
   if (!s.live) return null;
   const items = [

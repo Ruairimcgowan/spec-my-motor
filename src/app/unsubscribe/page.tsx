@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import type { Metadata } from "next";
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
@@ -31,6 +32,7 @@ export default function UnsubscribePage(props: PageProps<"/unsubscribe">) {
 }
 
 async function Body({ searchParams }: { searchParams: PageProps<"/unsubscribe">["searchParams"] }) {
+  await io(); // reads live data (and the time): render per request
   const p = await searchParams;
   if (p.done)
     return (

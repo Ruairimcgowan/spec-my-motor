@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { verifyLoginAction } from "@/app/actions/auth";
@@ -27,6 +28,7 @@ async function VerifyForm({
 }: {
   searchParams: PageProps<"/auth/verify">["searchParams"];
 }) {
+  await io(); // reads live data (and the time): render per request
   const token = (await searchParams).token;
   if (typeof token !== "string") return <p className="text-muted">This link is incomplete.</p>;
   return (

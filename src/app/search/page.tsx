@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getDb } from "@/db/client";
@@ -30,6 +31,7 @@ async function SearchBody({
 }: {
   searchParams: PageProps<"/search">["searchParams"];
 }) {
+  await io(); // reads live data (and the time): render per request
   const params = await searchParams;
   const spec = specFromSearchParams(params);
   const query = specToSearchParams(spec).toString();

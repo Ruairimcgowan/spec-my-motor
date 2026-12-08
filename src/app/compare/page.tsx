@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -19,6 +20,7 @@ export default function ComparePage(props: PageProps<"/compare">) {
 }
 
 async function Compare({ searchParams }: { searchParams: PageProps<"/compare">["searchParams"] }) {
+  await io(); // reads live data (and the time): render per request
   const sp = await searchParams;
   const ids = parseCompareIds(sp.id ?? sp.ids);
   const onlyDiff = sp.diff === "1";

@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -39,6 +40,7 @@ async function CarBody({
   params: PageProps<"/cars/[id]">["params"];
   searchParams: PageProps<"/cars/[id]">["searchParams"];
 }) {
+  await io(); // reads live data (and the time): render per request
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) notFound();
   const db = getDb();
