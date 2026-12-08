@@ -1,0 +1,19 @@
+{
+  "dealer": "demo",
+  "vehicles": [
+    {
+      "id": "KP-3001",
+      "registration": "UKZ 1188",
+      "vin": "WBA00000000FEED21",
+      "make": "BMW",
+      "model": "3 Series",
+      "variant": "M340i xDrive",
+      "trim": "M Sport",
+      "year": 2023,
+      "price": 41995,
+      "mileage": 14200,
+      "description": "Laserlight, Harman Kardon, Comfort Access, heated steering wheel.",
+      "images": ["https://example.com/photos/kp-3001-1.jpg"]
+    }
+  ]
+}

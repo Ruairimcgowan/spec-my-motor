@@ -17,10 +17,12 @@
     "db:seed": "tsx scripts/seed.ts",
     "db:reset": "tsx scripts/reset.ts && npm run db:migrate && npm run db:seed",
     "db:studio": "drizzle-kit studio",
-    "worker": "tsx scripts/worker.ts"
+    "worker": "tsx scripts/worker.ts",
+    "feed:import": "tsx scripts/import-feed.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",
+    "fast-xml-parser": "^5.12.1",
     "next": "16.5.1",
     "postgres": "^3.4.10",
     "react": "19.3.1",

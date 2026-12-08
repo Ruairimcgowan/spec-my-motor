@@ -1,0 +1,7 @@
+StockID,Reg,VIN,Make,Model,Derivative,Trim,Body Type,Fuel Type,Gearbox,Year,Reg Date,Price,Mileage,Colour,Description,Features,Images,Status
+KP-1041,NKZ 4410,WBA00000000FEED01,BMW,M3,Competition xDrive,Competition,Saloon,Petrol,Automatic,2023,14/03/2023,"£68,995","9,800",Isle of Man Green,"One owner, full BMW history. Finished in Isle of Man Green with M Carbon bucket seats.",Carbon buckets|Head-up display|Harman Kardon|Heated steering wheel,https://example.com/photos/kp-1041-1.jpg|https://example.com/photos/kp-1041-2.jpg,
+KP-1042,OKZ 802,WBA00000000FEED02,BMW,3 Series,330e,M Sport,Saloon,Plug-in hybrid,Automatic,2022,02/09/2022,"£27,495","21,300",Portimao Blue,"Technology Pack, heated seats, reversing camera. No sunroof.",,https://example.com/photos/kp-1042-1.jpg,
+KP-1043,RKZ 77,WAU00000000FEED03,Audi,S4,TDI quattro,S4,Avant,Diesel,Automatic,2021,21/06/2021,"£31,750","38,900",Navarra Blue,"Bang & Olufsen, Matrix LED headlights, virtual cockpit, panoramic sunroof.",,,
+KP-1044,AKZ 1290,,BMW,3 Series,320d,Sport,Saloon,Diesel,Automatic,2020,11/01/2020,"£17,995","52,000",Mineral White,"Sport model with heated seats and cruise.",,,Sold
+KP-1045,,,Ford,Focus,ST-3,,Hatchback,Petrol,Manual,2019,,"£16,495","41,000",Orange,"Not a BMW or Audi — imported but never sent for paid decoding (brand filter).",,,
+KP-1046,BKZ 3021,,BMW,M3,Competition,,Saloon,Petrol,Automatic,2022,,,"12,000",,"Missing price — this row is rejected and reported.",,,

@@ -55,12 +55,17 @@ export type ListingSeed = {
     decoded: boolean;
   };
   options: SeedOption[];
+  /**
+   * The car's true factory build, even when the listing has no build sheet yet. The mock decode
+   * provider returns this, so "decoding" a demo car reveals what it really has.
+   */
+  buildSheet: { paint: string; wheel: string | null; upholstery: string | null; codes: string[] };
 };
 
 // ---------------------------------------------------------------------------------------------
 // Deterministic random numbers (mulberry32)
 // ---------------------------------------------------------------------------------------------
-function rng(seed: number) {
+export function rng(seed: number) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -71,7 +76,7 @@ function rng(seed: number) {
   };
 }
 
-type R = () => number;
+export type R = () => number;
 const pick = <T>(r: R, xs: readonly T[]): T => xs[Math.floor(r() * xs.length)];
 const chance = (r: R, p: number) => r() < p;
 const between = (r: R, lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));
@@ -110,7 +115,7 @@ function dealerPrice(raw: number) {
 // Model definitions
 // ---------------------------------------------------------------------------------------------
 
-type Variant = {
+export type Variant = {
   make: "BMW" | "Audi";
   model: string;
   generation: string;
@@ -128,7 +133,7 @@ type Variant = {
   yearStep: number;
 };
 
-const VARIANTS: Variant[] = [
+export const VARIANTS: Variant[] = [
   {
     make: "BMW",
     model: "3 Series",
@@ -512,7 +517,7 @@ function describe(make: string, opts: string[], extra: string[]): string {
     .join(" ");
 }
 
-type Build = {
+export type Build = {
   variant: Variant;
   trim: string;
   body: string;
@@ -629,10 +634,11 @@ function buildListing(
       decoded: opts.decoded,
     },
     options,
+    buildSheet: { paint: b.paint, wheel: b.wheel, upholstery: b.upholstery, codes: b.codes },
   };
 }
 
-function randomBuild(r: R, v: Variant): Build {
+export function randomBuild(r: R, v: Variant): Build {
   const trim = pick(r, v.trims);
   const body = pick(r, v.bodies);
   const year = between(r, v.years[0], v.years[1]);

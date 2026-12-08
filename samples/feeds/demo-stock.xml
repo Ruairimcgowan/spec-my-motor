@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<stock dealer="demo">
+  <vehicle>
+    <stock_id>KP-2001</stock_id>
+    <registration>SKZ 9081</registration>
+    <vin>WBA00000000FEED11</vin>
+    <make>BMW</make>
+    <model>M3</model>
+    <variant>Competition</variant>
+    <year>2024</year>
+    <price>72995</price>
+    <mileage>3100</mileage>
+    <colour>Black Sapphire</colour>
+    <description>Delivery miles. M Carbon bucket seats, Head-Up Display, M Driver's Package.</description>
+    <images>
+      <image>https://example.com/photos/kp-2001-1.jpg</image>
+      <image>https://example.com/photos/kp-2001-2.jpg</image>
+    </images>
+  </vehicle>
+  <vehicle>
+    <stock_id>KP-2002</stock_id>
+    <registration>TKZ 445</registration>
+    <vin>WAU00000000FEED12</vin>
+    <make>AUDI</make>
+    <model>A4</model>
+    <variant>40 TDI quattro</variant>
+    <trim>S line</trim>
+    <body>Avant</body>
+    <year>2021</year>
+    <price>£24,250</price>
+    <mileage>33,500</mileage>
+    <description>Comfort and Sound Pack, adaptive cruise control, heated seats.</description>
+  </vehicle>
+</stock>

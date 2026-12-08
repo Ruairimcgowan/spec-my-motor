@@ -5,6 +5,7 @@
 import type { DB } from "@/db/client";
 import { sendDailyDigests, sendInstantAlerts } from "@/lib/alerts";
 import { purgeExpired } from "@/lib/auth/tokens";
+import { runDueFeeds } from "@/lib/ingest";
 import { runJobs } from "@/lib/jobs";
 import { handlers } from "@/lib/jobs/handlers";
 
@@ -24,8 +25,10 @@ function ukHour(now: Date) {
 export async function runWorkerTick(
   db: DB,
   now = new Date(),
-  opts: { forceDigest?: boolean } = {},
+  opts: { forceDigest?: boolean; skipFeeds?: boolean } = {},
 ) {
+  // Fetch dealers' feed URLs that are due (each at most every FEED_INTERVAL_HOURS).
+  const feeds = opts.skipFeeds ? 0 : await runDueFeeds(db, now);
   let jobs = { claimed: 0, done: 0, failed: 0 };
   // Drain the queue (bounded so one tick can't run forever).
   for (let i = 0; i < 20; i++) {
@@ -41,5 +44,5 @@ export async function runWorkerTick(
   const digests =
     opts.forceDigest || ukHour(now) >= DIGEST_HOUR ? await sendDailyDigests(db, now) : 0;
   await purgeExpired(db, now);
-  return { jobs, instantEmails: instant, digestEmails: digests };
+  return { feeds, jobs, instantEmails: instant, digestEmails: digests };
 }
