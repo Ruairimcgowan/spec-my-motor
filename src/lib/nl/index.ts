@@ -15,7 +15,7 @@ import { FEATURE_LABELS, type CatalogOption } from "@/lib/matching";
 import { NI_TOWNS } from "@/lib/matching/geo";
 import { loadCatalogRows, loadModelFacets } from "@/lib/search";
 import { searchSpecSchema } from "@/lib/spec";
-import { cleanSpec, parseQueryRules, type ModelInfo, type ParsedQuery } from "./rules";
+import { cleanSpec, otherMakeIn, parseQueryRules, type ModelInfo, type ParsedQuery } from "./rules";
 
 export { parseQueryRules, type ParsedQuery } from "./rules";
 
@@ -97,6 +97,8 @@ export function aiQueryToSpec(
   const unmatched = [...q.notUnderstood];
   const makes = [...new Set(models.map((m) => m.make))];
   const make = makes.find((m) => m.toLowerCase() === q.make?.toLowerCase());
+  // A make we don't list is kept (so the search honestly finds nothing) rather than dropped.
+  const otherMake = !make && q.make?.trim() ? (otherMakeIn(q.make) ?? q.make.trim()) : undefined;
   const inMake = (c: CatalogOption) => !make || c.make === make;
   const keep = (values: string[], allowed: string[]) =>
     values
@@ -122,7 +124,7 @@ export function aiQueryToSpec(
 
   const mustHave = codes(nonPaint(q.mustHave));
   const raw = {
-    make,
+    make: make ?? otherMake,
     models: keep(
       q.models,
       models.filter((m) => !make || m.make === make).map((m) => m.model),

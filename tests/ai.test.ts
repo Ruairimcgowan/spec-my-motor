@@ -133,6 +133,15 @@ describe("plain-English search", () => {
     expect(u.costPence).toBeLessThan(1); // a Haiku call is a fraction of a penny
   });
 
+  it("keeps a make we don't list, so the search finds nothing rather than other cars", async () => {
+    setAiProviderForTests(
+      new FakeProvider([{ ...emptyQuery, make: "porsche", mustHave: ["feature:head_up_display"] }]),
+    );
+    const r = await parseQuery(db, "Porsche Taycan with HUD");
+    expect(r.spec.make).toBe("Porsche");
+    expect((await runSearch(db, r.spec)).matches).toHaveLength(0);
+  });
+
   it("answers repeat questions from the cache", async () => {
     const fake = new FakeProvider([{ ...emptyQuery, make: "BMW", models: ["M3"] }]);
     setAiProviderForTests(fake);

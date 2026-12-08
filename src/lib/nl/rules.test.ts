@@ -30,3 +30,31 @@ describe("plain-English search (rule-based parser)", () => {
     if (f.unmatched) expect(unmatched).toEqual(f.unmatched);
   });
 });
+
+describe("makes we don't list yet", () => {
+  it("searches for the asked-for make (finding nothing) instead of silently showing others", () => {
+    const { spec, unmatched } = parseQueryRules(
+      "porsche taycan with burmester audio, passenger display, adaptive suspension and HUD",
+      { catalog },
+    );
+    expect(spec.make).toBe("Porsche");
+    // Features still count, so a saved search can alert when one is listed.
+    expect(spec.mustHave).toEqual(
+      expect.arrayContaining(["feature:head_up_display", "feature:adaptive_suspension"]),
+    );
+    expect(spec.mustHave.every((r) => r.startsWith("feature:"))).toBe(true);
+    expect(unmatched).toEqual(["burmester audio", "passenger display"]);
+  });
+
+  it("recognises common spellings", () => {
+    const make = (t: string) => parseQueryRules(t, { catalog }).spec.make;
+    expect(make("AMG C63 with a panoramic roof")).toBe("Mercedes-Benz");
+    expect(make("VW Golf R estate")).toBe("Volkswagen");
+    expect(make("Range Rover Sport with heated seats")).toBe("Land Rover");
+  });
+
+  it("doesn't mistake options for makes", () => {
+    expect(parseQueryRules("anything with a heated seat", { catalog }).spec.make).toBeUndefined();
+    expect(parseQueryRules("BMW M3 with heated seat", { catalog }).spec.make).toBe("BMW");
+  });
+});

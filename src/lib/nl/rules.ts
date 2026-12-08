@@ -34,6 +34,50 @@ const MAKES: [RegExp, string][] = [
   [/\bbmw\b|\bbeemer\b|\bbimmer\b/, "BMW"],
   [/\baudi\b/, "Audi"],
 ];
+/**
+ * Makes we don't list yet. Recognising them lets us say so honestly (and search for that make,
+ * which finds nothing for now) instead of silently showing BMWs and Audis.
+ */
+export const OTHER_MAKES: [RegExp, string][] = [
+  [/\bporsche\b/, "Porsche"],
+  [/\bmercedes(?:[- ]benz)?\b|\bmerc\b|\bamg\b/, "Mercedes-Benz"],
+  [/\bvolkswagen\b|\bvw\b/, "Volkswagen"],
+  [/\btesla\b/, "Tesla"],
+  [/\brange rover\b|\bland rover\b/, "Land Rover"],
+  [/\bjaguar\b/, "Jaguar"],
+  [/\bvolvo\b/, "Volvo"],
+  [/\blexus\b/, "Lexus"],
+  [/\btoyota\b/, "Toyota"],
+  [/\bford\b/, "Ford"],
+  [/\bskoda\b/, "Skoda"],
+  [/\bcupra\b/, "Cupra"],
+  [/\bseat (?:leon|ateca|ibiza|arona|tarraco)\b/, "SEAT"],
+  [/\bmini\b/, "MINI"],
+  [/\bkia\b/, "Kia"],
+  [/\bhyundai\b/, "Hyundai"],
+  [/\bgenesis\b/, "Genesis"],
+  [/\bpolestar\b/, "Polestar"],
+  [/\bnissan\b/, "Nissan"],
+  [/\bhonda\b/, "Honda"],
+  [/\bmazda\b/, "Mazda"],
+  [/\bpeugeot\b/, "Peugeot"],
+  [/\bvauxhall\b/, "Vauxhall"],
+  [/\brenault\b/, "Renault"],
+  [/\balfa romeo\b|\balfa\b/, "Alfa Romeo"],
+  [/\bmaserati\b/, "Maserati"],
+  [/\bbentley\b/, "Bentley"],
+  [/\baston martin\b/, "Aston Martin"],
+  [/\bmclaren\b/, "McLaren"],
+  [/\bferrari\b/, "Ferrari"],
+  [/\blamborghini\b/, "Lamborghini"],
+];
+
+/** The proper name for a make we don't list, if the text names one. */
+export function otherMakeIn(text: string): string | undefined {
+  const t = text.toLowerCase();
+  return OTHER_MAKES.find(([re]) => re.test(t))?.[1];
+}
+
 const GENERATIONS: [RegExp, string, string][] = [
   [/\bg20\b/, "BMW", "G20"],
   [/\bg80\b/, "BMW", "G80"],
@@ -209,6 +253,11 @@ export function parseQueryRules(
 
   // --- Make, model, generation, body, fuel, gearbox, drive -------------------------------------
   for (const [re, make] of MAKES) for (const _ of spans.matches(text, re)) spec.make = make;
+  // A make we don't list: remember it, but read options as cross-brand features (below).
+  let otherMake: string | undefined;
+  if (!spec.make)
+    for (const [re, make] of OTHER_MAKES)
+      for (const _ of spans.matches(text, re)) otherMake ??= make;
   for (const [re, make, gen] of GENERATIONS)
     for (const _ of spans.matches(text, re)) {
       spec.make ??= make;
@@ -305,6 +354,9 @@ export function parseQueryRules(
       (r) => !(spec.mustHave as string[]).includes(r),
     );
   if ((spec.mustHave as string[] | undefined)?.length || spec.allOptions) spec.maxMissing = 1;
+  // Searching for the make we don't list finds nothing today, honestly, and a saved search
+  // alerts the buyer if one is ever listed.
+  if (otherMake) spec.make = otherMake;
 
   // --- What we didn't understand: items in a "with …" list that matched nothing -------------
   const unmatched: string[] = [];

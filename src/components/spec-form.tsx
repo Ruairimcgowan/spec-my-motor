@@ -48,7 +48,11 @@ export function SpecForm({
   const [near, setNear] = useState(String(initial.maxMissing ?? 2));
   const [openPacks, setOpenPacks] = useState<Record<string, boolean>>({});
 
-  const makes = useMemo(() => [...new Set(models.map((m) => m.make))], [models]);
+  // Keep a make we don't list (e.g. from a plain-English search) selectable, so it isn't lost.
+  const makes = useMemo(() => {
+    const listed = [...new Set(models.map((m) => m.make))];
+    return initial.make && !listed.includes(initial.make) ? [...listed, initial.make] : listed;
+  }, [models, initial.make]);
   const modelChoices = useMemo(() => {
     const seen = new Map<string, ModelFacet & { gens: Set<string> }>();
     for (const m of models.filter((m) => !make || m.make === make)) {
@@ -91,7 +95,9 @@ export function SpecForm({
     return CATEGORY_ORDER.filter((c) => g.has(c)).map((c) => [c, g.get(c)!] as const);
   }, [options]);
 
-  // Without a make, offer cross-brand features instead of manufacturer codes.
+  // Without a make (or for a make we have no catalogue for), offer cross-brand features
+  // instead of manufacturer codes.
+  const useFeatures = !make || options.length === 0;
   const features = useMemo(() => {
     const present = new Set(catalog.map((o) => o.feature).filter(Boolean) as string[]);
     return Object.entries(FEATURE_LABELS).filter(([k]) => present.has(k));
@@ -172,7 +178,7 @@ export function SpecForm({
             ))}
           </select>
         </div>
-        {make && (
+        {make && modelChoices.length > 0 && (
           <div>
             <span className="label">Model</span>
             <div className="flex flex-wrap gap-2">
@@ -317,15 +323,17 @@ export function SpecForm({
 
       <section>
         <div className="mb-1 flex items-end justify-between">
-          <span className="label mb-0">{make ? "Options" : "Features (any make)"}</span>
+          <span className="label mb-0">
+            {useFeatures ? (make ? "Features" : "Features (any make)") : "Options"}
+          </span>
           <span className="text-[11px] text-muted">Any · Nice · Must</span>
         </div>
-        {!make && (
+        {useFeatures && (
           <div className="card divide-y divide-line px-3">
             {features.map(([k, label]) => wantRow(`feature:${k}`, label))}
           </div>
         )}
-        {make && (
+        {!useFeatures && (
           <div className="space-y-3">
             {grouped.map(([cat, opts]) => (
               <details

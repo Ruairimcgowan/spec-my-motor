@@ -46,6 +46,12 @@ async function SearchBody({
   const nlText = one(params.q)?.slice(0, 500);
   const via = one(params.via);
   const notUnderstood = [params.nu ?? []].flat().slice(0, 10);
+  // A make nobody lists here yet (e.g. "Porsche" typed in plain English): say so plainly.
+  const listedMakes = [...new Set(models.map((m) => m.make))];
+  const unlistedMake =
+    spec.make && !listedMakes.some((m) => m.toLowerCase() === spec.make!.toLowerCase())
+      ? spec.make
+      : null;
 
   const list = (hits: SearchHit[]) =>
     hits.map((h) => (
@@ -98,6 +104,16 @@ async function SearchBody({
                   We didn&apos;t understand: {notUnderstood.join("; ")}. Try picking it on the left.
                 </p>
               )}
+            </div>
+          )}
+          {unlistedMake && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+              <p className="font-semibold">We don&apos;t have any {unlistedMake} cars yet.</p>
+              <p className="mt-1">
+                We&apos;re starting with {listedMakes.join(" and ")}. Save this search and
+                we&apos;ll email you if a matching {unlistedMake} is listed — or use the Auto Trader
+                and UsedCarsNI links at the bottom of this page to look there now.
+              </p>
             </div>
           )}
           {query && <SpecChips spec={spec} catalog={index} />}
