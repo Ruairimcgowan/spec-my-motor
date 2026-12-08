@@ -7,6 +7,7 @@ options — and get an alert the moment one is listed. Starting market: Northern
 premium brands (BMW 3 Series G20, BMW M3 G80, Audi A4/S4 B9 in the demo data).
 
 - Product plan: [`docs/PLAN.md`](docs/PLAN.md)
+- Running the pilot (deploy, onboard dealers, what to watch): [`docs/PILOT.md`](docs/PILOT.md)
 - Rules the code follows (and a map of the code): [`CLAUDE.md`](CLAUDE.md)
 
 ## Getting started
@@ -35,6 +36,7 @@ and alerts appear at `/admin/outbox` (and the sign-in page shows the link direct
 | `npm test`                                              | All tests (uses `TEST_DATABASE_URL`, which is wiped each run) |
 | `npm run worker`                                        | Background worker: loops every 30s (`-- --once` for one tick) |
 | `npm run feed:import -- --dealer <slug> --file <path>`  | Import a dealer stock file (CSV, XML or JSON)                 |
+| `npm run db:seed-catalog`                               | Update the option catalogue only (safe on a live database)    |
 | `npm run db:reset`                                      | Wipe, migrate and re-seed the dev database                    |
 | `npm run db:generate`                                   | Create a migration after changing `src/db/schema.ts`          |
 | `npm run db:migrate`                                    | Apply migrations                                              |

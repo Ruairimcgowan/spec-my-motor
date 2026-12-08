@@ -55,6 +55,7 @@ The full product plan is in `docs/PLAN.md`. Read it before making architectural 
 - `npm run dev` — run the site at http://localhost:3000
 - `npm test` — unit + integration tests (uses `TEST_DATABASE_URL`)
 - `npm run db:reset` — wipe, migrate and seed the dev database
+- `npm run db:seed-catalog` — update only the option catalogue (`db:seed` refuses once real dealers exist)
 - `npm run lint`, `npm run typecheck`, `npm run format`
 
 ## Next.js notes

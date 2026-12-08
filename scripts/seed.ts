@@ -7,7 +7,8 @@ async function main() {
   const { seedDatabase } = await import("@/seed");
   const { printSummary } = await import("./summary");
   const db = getDb();
-  const counts = await seedDatabase(db);
+  // --force: seed even if real dealers exist (deletes them and their cars).
+  const counts = await seedDatabase(db, new Date(), { force: process.argv.includes("--force") });
   console.log(
     `Seeded ${counts.catalog} catalogue options, ${counts.dealers} dealers, ${counts.listings} listings.\n`,
   );

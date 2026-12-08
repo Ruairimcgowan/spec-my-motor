@@ -10,7 +10,7 @@ export async function resetAndSeed() {
   await db.execute(
     sql`TRUNCATE users, login_tokens, sessions, saved_searches, alert_matches, email_outbox, events, jobs, api_usage, decode_cache, ai_cache RESTART IDENTITY CASCADE`,
   );
-  await seedDatabase(db);
+  await seedDatabase(db, new Date(), { force: true });
   invalidateCatalogCache();
   return db;
 }

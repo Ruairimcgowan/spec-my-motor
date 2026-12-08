@@ -1,35 +1,95 @@
 /**
- * Writes the demo data into the database. Safe to re-run: it clears catalogue, dealers,
- * vehicles and listings first (users and their saved searches are kept).
+ * Writes the demo data into the database. It clears catalogue, dealers, vehicles and listings
+ * first (users and their saved searches are kept), so it refuses to run when real (non-demo)
+ * dealers exist. To update just the option catalogue on a live site, use `seedCatalog`
+ * (`npm run db:seed-catalog`), which never touches dealers or cars.
  */
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { DB } from "@/db/client";
 import * as t from "@/db/schema";
 import { catalogSeed, trimStandardSeed } from "./catalog";
 import { dealerSeed } from "./dealers";
 import { generateListings } from "./listings";
 
-export async function seedDatabase(db: DB, now = new Date()) {
+const catalogRow = (c: (typeof catalogSeed)[number]) => ({
+  make: c.make,
+  code: c.code,
+  name: c.name,
+  category: c.category,
+  isPack: c.isPack ?? false,
+  packContents: c.packContents ?? [],
+  appliesTo: c.appliesTo ?? [],
+  exclusiveGroup: c.exclusiveGroup ?? null,
+  feature: c.feature ?? null,
+  swatchHex: c.swatchHex ?? null,
+  verified: c.verified,
+  sourceNote: c.source,
+});
+
+/** How many dealers are real (not demo seed data). */
+export async function realDealerCount(db: DB) {
+  const [row] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(t.dealers)
+    .where(eq(t.dealers.isDemo, false));
+  return row.n;
+}
+
+/**
+ * Add new catalogue entries and update existing ones (matched by make + code), and replace the
+ * trim-standard lists. Dealers, cars and their options are left alone. Entries removed from the
+ * seed file are kept, because cars may still refer to them.
+ */
+export async function seedCatalog(db: DB) {
+  return db.transaction(async (tx) => {
+    for (const c of catalogSeed) {
+      const row = catalogRow(c);
+      await tx
+        .insert(t.optionCatalog)
+        .values(row)
+        .onConflictDoUpdate({
+          target: [t.optionCatalog.make, t.optionCatalog.code],
+          set: {
+            name: row.name,
+            category: row.category,
+            isPack: row.isPack,
+            packContents: row.packContents,
+            appliesTo: row.appliesTo,
+            exclusiveGroup: row.exclusiveGroup,
+            feature: row.feature,
+            swatchHex: row.swatchHex,
+            verified: row.verified,
+            sourceNote: row.sourceNote,
+          },
+        });
+    }
+    await tx.delete(t.trimStandardOptions);
+    await tx.insert(t.trimStandardOptions).values(
+      trimStandardSeed.flatMap((ts) =>
+        ts.codes.map((optionCode) => ({
+          make: ts.make,
+          generation: ts.generation,
+          trim: ts.trim,
+          optionCode,
+        })),
+      ),
+    );
+    return { catalog: catalogSeed.length };
+  });
+}
+
+export async function seedDatabase(db: DB, now = new Date(), opts: { force?: boolean } = {}) {
+  const real = await realDealerCount(db);
+  if (real > 0 && !opts.force)
+    throw new Error(
+      `This database has ${real} real dealer(s). Seeding would delete them and their cars. ` +
+        "To update only the option catalogue run `npm run db:seed-catalog`.",
+    );
   await db.execute(
     sql`TRUNCATE option_catalog, trim_standard_options, vehicle_options, alert_matches, listings, vehicles, feed_runs, dealers RESTART IDENTITY CASCADE`,
   );
 
-  await db.insert(t.optionCatalog).values(
-    catalogSeed.map((c) => ({
-      make: c.make,
-      code: c.code,
-      name: c.name,
-      category: c.category,
-      isPack: c.isPack ?? false,
-      packContents: c.packContents ?? [],
-      appliesTo: c.appliesTo ?? [],
-      exclusiveGroup: c.exclusiveGroup ?? null,
-      feature: c.feature ?? null,
-      swatchHex: c.swatchHex ?? null,
-      verified: c.verified,
-      sourceNote: c.source,
-    })),
-  );
+  await db.insert(t.optionCatalog).values(catalogSeed.map(catalogRow));
 
   await db.insert(t.trimStandardOptions).values(
     trimStandardSeed.flatMap((ts) =>
