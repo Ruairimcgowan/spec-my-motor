@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getDb } from "@/db/client";
+import { CarPicture } from "@/components/car-picture";
 import { CarSwatch } from "@/components/car-swatch";
 import { RequirementChip } from "@/components/result-card";
 import { Tabs } from "@/components/tabs";
@@ -103,7 +104,18 @@ async function CarBody({
         </Link>
       )}
       <header className="grid gap-4 md:grid-cols-[320px_1fr]">
-        <CarSwatch hex={swatch} className="w-full rounded-xl" />
+        {vehicle ? (
+          <CarPicture
+            car={{ ...vehicle, id: listing.id }}
+            swatch={swatch}
+            sizes="(min-width: 768px) 320px, 100vw"
+            className="aspect-[3/2] w-full rounded-xl"
+            caption
+            preload
+          />
+        ) : (
+          <CarSwatch hex={swatch} className="w-full rounded-xl" />
+        )}
         <div>
           <div className="flex flex-wrap items-start justify-between gap-2">
             <h1 className="text-2xl font-bold">{listing.title}</h1>

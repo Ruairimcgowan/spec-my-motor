@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { MatchResult, RequirementResult } from "@/lib/matching";
 import type { ListingCard } from "@/lib/search";
 import { formatMiles, formatPrice } from "@/lib/format";
-import { CarSwatch } from "./car-swatch";
+import { CarPicture } from "./car-picture";
 
 export function RequirementChip({ r }: { r: RequirementResult }) {
   if (r.status === "confirmed")
@@ -49,7 +49,12 @@ export function ResultCard({
   const showScore = result.niceToHave.length > 0;
   return (
     <Link href={href} className="card flex gap-4 p-3 transition-shadow hover:shadow-md">
-      <CarSwatch hex={swatch} className="h-20 w-32 shrink-0 rounded-lg sm:h-24 sm:w-40" />
+      <CarPicture
+        car={{ ...card, id: card.listingId }}
+        swatch={swatch}
+        sizes="160px"
+        className="h-20 w-32 shrink-0 rounded-lg sm:h-24 sm:w-40"
+      />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-start justify-between gap-x-4">
           <h3 className="font-semibold">{card.title}</h3>
