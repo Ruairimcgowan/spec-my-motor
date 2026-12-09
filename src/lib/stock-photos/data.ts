@@ -915,4 +915,21 @@ export const STOCK_PHOTOS: StockPhoto[] = [
     sourceUrl:
       "https://commons.wikimedia.org/wiki/File:Porsche_Taycan_Sport_Turismo_Auto_Zuerich_2023_1X7A1355.jpg",
   },
+  {
+    src: "/stock-photos/mercedes-c-class-w205-saloon-white-1.webp",
+    width: 960,
+    height: 481,
+    make: "Mercedes-Benz",
+    model: "C-Class",
+    generation: "W205",
+    body: "Saloon",
+    years: [2014, 2018],
+    colour: "white",
+    shows: "Mercedes-Benz C 220 BlueTEC AMG Line (W205)",
+    author: "M 93",
+    licence: "CC BY-SA 3.0 DE",
+    licenceUrl: "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+    sourceUrl:
+      "https://commons.wikimedia.org/wiki/File:Mercedes-Benz_C_220_BlueTEC_AMG_Line_(W_205)_%E2%80%93_Frontansicht,_18._Oktober_2015,_D%C3%BCsseldorf.jpg",
+  },
 ];

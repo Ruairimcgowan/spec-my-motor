@@ -91,6 +91,20 @@ describe("pickStockPhoto", () => {
     expect(pickStockPhoto(car({ make: "Mercedes-Benz", generation: "W206" }))).toBeNull();
   });
 
+  it("finds a white pre-facelift C-Class for a Polar White W205", () => {
+    const photo = pickStockPhoto(
+      car({
+        make: "Mercedes-Benz",
+        model: "C-Class",
+        generation: "W205",
+        modelYear: 2018,
+        paintName: "Polar White",
+      }),
+    );
+    expect(photo).toMatchObject({ generation: "W205", colour: "white", years: [2014, 2018] });
+    expect(stockPhotoColour(photo!, "Polar White")).toBe("in a similar white");
+  });
+
   it("has a matching photo for every demo listing", () => {
     const missing = generateListings()
       .map((l, i) =>
