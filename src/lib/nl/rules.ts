@@ -8,6 +8,7 @@
 import { extractOptionsFromText } from "@/lib/extract/text-options";
 import type { CatalogOption } from "@/lib/matching";
 import { NI_TOWNS } from "@/lib/matching/geo";
+import { expandPackRefs } from "@/lib/packs";
 import { searchSpecSchema, type SearchSpec } from "@/lib/spec";
 
 export type ParsedQuery = {
@@ -30,18 +31,25 @@ const MODEL_PATTERNS: { re: RegExp; make: string; model: string; fuels?: string[
   { re: /\ba4\b/, make: "Audi", model: "A4" },
   { re: /\bs4\b/, make: "Audi", model: "S4" },
   { re: /\btaycan\b/, make: "Porsche", model: "Taycan", fuels: ["Electric"] },
+  {
+    re: /\bc\s?(?:200|220|250|300)\s?d\b/,
+    make: "Mercedes-Benz",
+    model: "C-Class",
+    fuels: ["Diesel"],
+  },
+  { re: /\bc[\s-]?class\b|\bc\s?(?:180|200|300|43|63)\b/, make: "Mercedes-Benz", model: "C-Class" },
 ];
 const MAKES: [RegExp, string][] = [
   [/\bbmw\b|\bbeemer\b|\bbimmer\b/, "BMW"],
   [/\baudi\b/, "Audi"],
   [/\bporsche\b/, "Porsche"],
+  [/\bmercedes(?:[- ]benz)?\b|\bmerc\b|\bamg\b/, "Mercedes-Benz"],
 ];
 /**
  * Makes we don't list yet. Recognising them lets us say so honestly (and search for that make,
  * which finds nothing for now) instead of silently showing BMWs and Audis.
  */
 export const OTHER_MAKES: [RegExp, string][] = [
-  [/\bmercedes(?:[- ]benz)?\b|\bmerc\b|\bamg\b/, "Mercedes-Benz"],
   [/\bvolkswagen\b|\bvw\b/, "Volkswagen"],
   [/\btesla\b/, "Tesla"],
   [/\brange rover\b|\bland rover\b/, "Land Rover"],
@@ -84,6 +92,7 @@ const GENERATIONS: [RegExp, string, string][] = [
   [/\bg80\b/, "BMW", "G80"],
   [/\bb9(\.5)?\b/, "Audi", "B9"],
   [/\bj1(\.[12])?\b/, "Porsche", "J1"],
+  [/\bw205\b|\bs205\b/, "Mercedes-Benz", "W205"],
 ];
 const BODIES: [RegExp, string[]][] = [
   [/\btouring\b/, ["Touring"]],
@@ -365,6 +374,18 @@ export function parseQueryRules(
         .map((c) => c.code);
       if (codes.length) push("paintCodes", ...codes);
     }
+  }
+  // A pack means its contents, so cars with them fitted separately match too.
+  if (make) {
+    const packs = expandPackRefs(
+      {
+        mustHave: (spec.mustHave as string[] | undefined) ?? [],
+        niceToHave: (spec.niceToHave as string[] | undefined) ?? [],
+      },
+      (code) => ctx.catalog.find((c) => c.make === make && c.code === code),
+    );
+    spec.mustHave = packs.mustHave;
+    spec.niceToHave = packs.niceToHave;
   }
   // Something can't be both a must-have and a nice-to-have.
   if (spec.niceToHave && spec.mustHave)

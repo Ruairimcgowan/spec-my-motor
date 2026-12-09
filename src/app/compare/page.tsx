@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Compare cars" };
 
 export default function ComparePage(props: PageProps<"/compare">) {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6">
+    <div className="mx-auto max-w-[96rem] px-4 py-6">
       <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <Compare searchParams={props.searchParams} />
       </Suspense>

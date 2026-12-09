@@ -139,7 +139,6 @@ export function buildRequirements(
   }
 
   const niceRefs: string[] = [...spec.niceToHave];
-  if (spec.allOptions) niceRefs.push(...catalog.allOptionCodes(make, generation));
   const mustCodes = new Set(mustHave.flatMap((r) => r.codes.map((c) => c.toUpperCase())));
   const seen = new Set<string>();
   const niceToHave: Requirement[] = [];
@@ -150,6 +149,18 @@ export function buildRequirements(
     // Skip nice-to-haves already demanded as must-haves (e.g. via a feature) to avoid double counting.
     if (req.codes.length > 0 && req.codes.every((c) => mustCodes.has(c.toUpperCase()))) continue;
     niceToHave.push(req);
+  }
+  if (spec.allOptions) {
+    // Everything else the model offers, skipping what's already asked for.
+    const asked = new Set(
+      [...mustHave, ...niceToHave].flatMap((r) => r.codes.map((c) => c.toUpperCase())),
+    );
+    for (const req of catalog.allOptionRequirements(make, generation)) {
+      const codes = req.codes.map((c) => c.toUpperCase());
+      if (codes.length && codes.every((c) => asked.has(c))) continue;
+      codes.forEach((c) => asked.add(c));
+      niceToHave.push(req);
+    }
   }
   return { mustHave, niceToHave };
 }

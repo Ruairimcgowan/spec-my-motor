@@ -26,7 +26,7 @@ export const metadata: Metadata = { title: "Car details" };
 
 export default function CarPage(props: PageProps<"/cars/[id]">) {
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6">
+    <div className="mx-auto max-w-[80rem] px-4 py-6">
       <Suspense fallback={<p className="text-muted">Loading car…</p>}>
         <CarBody params={props.params} searchParams={props.searchParams} />
       </Suspense>
@@ -166,9 +166,6 @@ async function CarBody({
             {match.isFullMatch
               ? "✓ Matches your search"
               : `Near miss — missing ${match.missing.length}`}
-            {match.niceToHave.length > 0 && (
-              <span className="ml-2 text-sm font-normal text-muted">Spec score {match.score}%</span>
-            )}
           </h2>
           <div className="mt-2 flex flex-wrap gap-1">
             {match.mustHave.map((r) => (
@@ -178,8 +175,10 @@ async function CarBody({
           {match.niceToHave.length > 0 && (
             <details className="mt-2 text-sm">
               <summary className="cursor-pointer text-muted">
-                Nice-to-haves ({match.niceToHave.filter((n) => n.match).length}/
-                {match.niceToHave.length})
+                Nice-to-haves: {match.niceToHave.filter((n) => n.match).length} of{" "}
+                {match.niceToHave.length}
+                {/* The score weights "likely" options lower, so it can differ from the count. */}
+                {match.score !== 100 && ` (score ${match.score}%)`}
               </summary>
               <div className="mt-2 flex flex-wrap gap-1">
                 {match.niceToHave.map((r) => (

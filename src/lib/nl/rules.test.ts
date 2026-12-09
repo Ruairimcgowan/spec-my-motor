@@ -61,13 +61,30 @@ describe("generic requests (no make)", () => {
   });
 });
 
+describe("Mercedes-Benz C-Class", () => {
+  it("understands a C 220 d search with Mercedes options", () => {
+    const { spec, unmatched } = parseQueryRules(
+      "polar white c220d with burmester, panoramic roof and keyless go",
+      { catalog },
+    );
+    expect(spec).toMatchObject({
+      make: "Mercedes-Benz",
+      models: ["C-Class"],
+      fuels: ["Diesel"],
+      paintCodes: ["149U"],
+    });
+    expect(spec.mustHave.sort()).toEqual(["413", "810", "889"]);
+    expect(unmatched).toEqual([]);
+  });
+});
+
 describe("makes we don't list yet", () => {
   it("searches for the asked-for make (finding nothing) instead of silently showing others", () => {
     const { spec, unmatched } = parseQueryRules(
-      "mercedes c-class with burmester audio, passenger display, massage seats and HUD",
+      "volvo xc90 with premium sound, passenger display, massage seats and HUD",
       { catalog },
     );
-    expect(spec.make).toBe("Mercedes-Benz");
+    expect(spec.make).toBe("Volvo");
     // Features still count, so a saved search can alert when one is listed.
     expect(spec.mustHave.sort()).toEqual([
       "feature:head_up_display",

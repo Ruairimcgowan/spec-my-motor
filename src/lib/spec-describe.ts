@@ -29,7 +29,7 @@ export function describeSpec(spec: SearchSpec, catalog: CatalogIndex): string {
     parts.push(
       `nice to have ${spec.niceToHave.map((c) => refLabel(c, spec.make, catalog)).join(", ")}`,
     );
-  if (spec.allOptions) parts.push("all the options");
+  if (spec.allOptions) parts.push("best-equipped first");
   if (spec.yearMin) parts.push(`${spec.yearMin} or newer`);
   if (spec.priceMax) parts.push(`under ${formatPrice(spec.priceMax)}`);
   if (spec.mileageMax) parts.push(`under ${spec.mileageMax.toLocaleString("en-GB")} miles`);
@@ -171,8 +171,8 @@ export function specChips(spec: SearchSpec, catalog: CatalogIndex): SpecChip[] {
   if (s.allOptions)
     chips.push({
       id: "all",
-      label: "All the options",
-      kind: "must",
+      label: "Best-equipped first",
+      kind: "filter",
       without: { ...s, allOptions: undefined },
     });
   return chips;

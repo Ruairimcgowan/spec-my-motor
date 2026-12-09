@@ -15,6 +15,7 @@ import { FEATURE_LABELS, type CatalogOption } from "@/lib/matching";
 import { NI_TOWNS } from "@/lib/matching/geo";
 import { loadCatalogRows, loadModelFacets } from "@/lib/search";
 import { searchSpecSchema } from "@/lib/spec";
+import { expandPackRefs } from "@/lib/packs";
 import { cleanSpec, otherMakeIn, parseQueryRules, type ModelInfo, type ParsedQuery } from "./rules";
 
 export { parseQueryRules, type ParsedQuery } from "./rules";
@@ -122,7 +123,11 @@ export function aiQueryToSpec(
       return !c || !["paint", "wheels", "upholstery"].includes(c.category);
     });
 
-  const mustHave = codes(nonPaint(q.mustHave));
+  // A pack means its contents, so cars with them fitted separately match too.
+  const { mustHave, niceToHave } = expandPackRefs(
+    { mustHave: codes(nonPaint(q.mustHave)), niceToHave: codes(nonPaint(q.niceToHave)) },
+    (code) => catalog.find((c) => c.code === code && inMake(c)),
+  );
   const raw = {
     make: make ?? otherMake,
     models: keep(
@@ -149,7 +154,7 @@ export function aiQueryToSpec(
     wheelCodes: codes(q.wheelCodes, "wheels"),
     upholsteryCodes: codes(q.upholsteryCodes, "upholstery"),
     mustHave,
-    niceToHave: codes(nonPaint(q.niceToHave)).filter((r) => !mustHave.includes(r)),
+    niceToHave,
     allOptions: q.allOptions || undefined,
     maxMissing: mustHave.length || q.allOptions ? 1 : undefined,
   };

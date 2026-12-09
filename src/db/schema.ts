@@ -228,6 +228,9 @@ export const optionCatalog = pgTable(
     swatchHex: text("swatch_hex"),
     /** Plain-English explanation shown when hovering over the option (UI only). */
     description: text("description"),
+    /** Alternatives a car has one of (e.g. headlight types), and which is better: see matching. */
+    alternativeGroup: text("alternative_group"),
+    alternativeRank: integer("alternative_rank"),
     /** Where the code/name was verified, and whether it was. */
     verified: boolean("verified").notNull().default(false),
     sourceNote: text("source_note"),

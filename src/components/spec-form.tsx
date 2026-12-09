@@ -12,12 +12,11 @@ import type { UiOption } from "@/lib/catalog-ui";
 import { CATEGORY_LABELS, CATEGORY_ORDER } from "@/lib/format";
 import { FEATURE_DESCRIPTIONS, FEATURE_LABELS } from "@/lib/matching/catalog";
 import { NI_TOWNS } from "@/lib/matching/geo";
+import { expandPackRefs, packWant, setPackWant, type Want } from "@/lib/packs";
 import type { ModelFacet } from "@/lib/search";
 import type { SearchSpec } from "@/lib/spec";
 import { searchHref } from "@/lib/spec-url";
 import { InfoTip } from "./info-tip";
-
-type Want = "any" | "nice" | "must";
 
 export function SpecForm({
   catalog,
@@ -41,9 +40,13 @@ export function SpecForm({
   const [paints, setPaints] = useState<string[]>(initial.paintCodes ?? []);
   const [wheels, setWheels] = useState<string[]>(initial.wheelCodes ?? []);
   const [wants, setWants] = useState<Record<string, Want>>(() => {
+    // A search that names a pack (an older saved search, say) opens with its contents selected.
+    const lists = expandPackRefs(initial, (code) =>
+      catalog.find((o) => o.make === initial.make && o.code === code),
+    );
     const w: Record<string, Want> = {};
-    initial.niceToHave.forEach((c) => (w[c] = "nice"));
-    initial.mustHave.forEach((c) => (w[c] = "must"));
+    lists.niceToHave.forEach((c) => (w[c] = "nice"));
+    lists.mustHave.forEach((c) => (w[c] = "must"));
     return w;
   });
   const [allOptions, setAllOptions] = useState(!!initial.allOptions);
@@ -114,7 +117,9 @@ export function SpecForm({
     changed();
   };
   const setWant = (ref: string, w: Want) => {
-    setWants((prev) => ({ ...prev, [ref]: w }));
+    const pack = byCode.get(ref);
+    // A pack is a shortcut for its contents: setting it sets everything in it.
+    setWants((prev) => (pack?.isPack ? setPackWant(pack, w, prev) : { ...prev, [ref]: w }));
     changed();
   };
 
@@ -186,6 +191,9 @@ export function SpecForm({
         {o.isPack && (
           <>
             <p className="mt-2 font-semibold">In this pack:</p>
+            {o.packContents.length > 0 && (
+              <p>Choosing the pack chooses these, so cars with them fitted separately match too.</p>
+            )}
             {o.packContents.length ? (
               <ul className="ml-4 list-disc">
                 {o.packContents.map((c) => (
@@ -205,15 +213,24 @@ export function SpecForm({
       </>
     ) : null;
 
-  const wantRow = (ref: string, label: React.ReactNode, extra?: React.ReactNode) => (
-    <div key={ref} className="py-1.5">
-      <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0 text-sm">{label}</div>
-        <WantToggle value={wants[ref] ?? "any"} onChange={(w) => setWant(ref, w)} name={ref} />
+  const wantRow = (ref: string, label: React.ReactNode, extra?: React.ReactNode) => {
+    const pack = byCode.get(ref);
+    const { want, partial } = pack?.isPack
+      ? packWant(pack, wants)
+      : { want: wants[ref] ?? "any", partial: false };
+    return (
+      <div key={ref} className="py-1.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0 text-sm">
+            {label}
+            {partial && <span className="block text-xs text-muted">Partly selected</span>}
+          </div>
+          <WantToggle value={want} onChange={(w) => setWant(ref, w)} name={ref} />
+        </div>
+        {extra}
       </div>
-      {extra}
-    </div>
-  );
+    );
+  };
 
   return (
     <form onSubmit={submit} className="space-y-5" aria-label="Search by spec">
@@ -461,9 +478,11 @@ export function SpecForm({
             }}
           />
           <span>
-            <strong>I want all the options</strong>
+            <strong>Best-equipped first</strong>
             <span className="block text-xs text-muted">
-              Rank cars by how many factory options they have.
+              Ranks cars by how many of the factory options we track they have. Where you can only
+              have one of something (LED or Laserlight headlights, say), the best one counts. It
+              doesn&apos;t remove any cars.
             </span>
           </span>
         </label>

@@ -1,15 +1,45 @@
 import { describe, expect, it } from "vitest";
 import { generateListings } from "@/seed/listings";
-import { TRIM_GUIDES, trimCounts, trimGuideFor, trimOf } from "./trims";
+import { layoutTrimFlow, TRIM_GUIDES, trimCounts, trimGuideFor, trimLadder, trimOf } from "./trims";
 
 describe("trim guides", () => {
-  it("keeps every trim on the map", () => {
-    for (const g of TRIM_GUIDES)
+  it.each(TRIM_GUIDES.map((g) => [`${g.make} ${g.model}`, g] as const))(
+    "%s is one tree: a single entry trim, every 'after' exists, no loops",
+    (_name, g) => {
+      const names = new Set(g.trims.map((t) => t.name));
+      expect(names.size).toBe(g.trims.length);
+      expect(g.trims.filter((t) => !t.after)).toHaveLength(1);
       for (const t of g.trims) {
-        expect(t.level, `${g.model} ${t.name}`).toBeGreaterThanOrEqual(1);
-        expect(t.level, `${g.model} ${t.name}`).toBeLessThanOrEqual(5);
-        expect(Math.abs(t.character), `${g.model} ${t.name}`).toBeLessThanOrEqual(2);
+        if (t.after) expect(names.has(t.after), `${t.name} after ${t.after}`).toBe(true);
+        // Walking back from any trim reaches the entry trim.
+        const seen = new Set<string>();
+        for (let c: string | undefined = t.name; c; c = g.trims.find((x) => x.name === c)!.after) {
+          expect(seen.has(c), `loop at ${c}`).toBe(false);
+          seen.add(c);
+        }
       }
+    },
+  );
+
+  it("lays a branching range out as a flow", () => {
+    const { nodes, cols, rows } = layoutTrimFlow(trimGuideFor("Porsche", "Taycan")!);
+    const at = (n: string) => nodes.find((x) => x.name === n)!;
+    // Taycan → 4 → 4S, which branches into GTS and Turbo → Turbo S → Turbo GT.
+    expect([at("Taycan").col, at("4").col, at("4S").col]).toEqual([0, 1, 2]);
+    expect(at("GTS")).toMatchObject({ col: 3, row: 0 });
+    expect(at("Turbo")).toMatchObject({ col: 3, row: 1 });
+    expect(at("Turbo GT")).toMatchObject({ col: 5, row: 1 });
+    expect(at("4S").row).toBe(0); // the main line stays straight
+    expect({ cols, rows }).toEqual({ cols: 6, rows: 2 });
+  });
+
+  it("summarises the main line", () => {
+    expect(trimLadder(trimGuideFor("BMW", "3 Series")!)).toEqual([
+      "SE",
+      "Sport",
+      "M Sport",
+      "M Sport Pro",
+    ]);
   });
 
   it("puts variants in the most specific trim", () => {

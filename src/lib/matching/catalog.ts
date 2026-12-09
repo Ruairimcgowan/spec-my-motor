@@ -149,12 +149,32 @@ export class CatalogIndex {
 
   /**
    * "All the options": every individual option for this make/generation except packs (their
-   * contents are listed individually) and mutually exclusive choices (paint, wheels…).
+   * contents are listed individually) and the choices you pick one of (paint, wheels…).
+   * Alternatives count once, as "the best of them", so a fully loaded car can score 100%.
    */
-  allOptionCodes(make: string, generation: string | null): string[] {
-    return this.forGeneration(make, generation)
-      .filter((o) => !o.isPack && !o.exclusiveGroup)
-      .map((o) => o.code);
+  allOptionRequirements(make: string, generation: string | null): Requirement[] {
+    const out: Requirement[] = [];
+    const groups = new Map<string, CatalogOption[]>();
+    for (const o of this.forGeneration(make, generation)) {
+      if (o.isPack || o.exclusiveGroup) continue;
+      if (!o.alternativeGroup) {
+        out.push({ ref: o.code, label: o.name, codes: [o.code] });
+        continue;
+      }
+      const members = groups.get(o.alternativeGroup) ?? [];
+      members.push(o);
+      groups.set(o.alternativeGroup, members);
+    }
+    for (const [group, members] of groups) {
+      const top = Math.max(...members.map((m) => m.alternativeRank ?? 0));
+      const best = members.filter((m) => (m.alternativeRank ?? 0) === top);
+      out.push({
+        ref: `best:${group}`,
+        label: best.map((b) => b.name).join(" or "),
+        codes: best.map((b) => b.code),
+      });
+    }
+    return out;
   }
 }
 

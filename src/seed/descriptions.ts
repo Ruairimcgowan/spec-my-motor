@@ -121,4 +121,43 @@ export const OPTION_DESCRIPTIONS: Record<string, string> = {
   "Porsche:3FG": "A fixed glass roof over the whole cabin.",
   "Porsche:4D3": "Fans in the front seats that cool you on hot days.",
   "Porsche:4A4": "Heating in the front and rear seats.",
+  // --- Mercedes-Benz C-Class (W205) -------------------------------------------------------------
+  "Mercedes-Benz:218": "A camera showing what's behind the car when reversing.",
+  "Mercedes-Benz:235":
+    "The car steers itself into parallel and bay spaces while you control the pedals.",
+  "Mercedes-Benz:241":
+    "Electric driver's seat that remembers positions, with the steering column and mirrors.",
+  "Mercedes-Benz:249": "Mirrors that darken automatically when lights behind you would dazzle you.",
+  "Mercedes-Benz:258":
+    "Warns of a likely collision ahead and brakes automatically if you don't react.",
+  "Mercedes-Benz:413": "A large glass roof whose front section tilts and slides open.",
+  "Mercedes-Benz:440": "Holds a set speed on the motorway.",
+  "Mercedes-Benz:486": "Lowered, firmer suspension for sharper handling.",
+  "Mercedes-Benz:500": "Door mirrors that fold electrically when you lock the car.",
+  "Mercedes-Benz:513": "Reads speed-limit signs and shows the limit in the instruments.",
+  "Mercedes-Benz:531":
+    "Mercedes' top infotainment system: large screen, navigation with live traffic, and more.",
+  "Mercedes-Benz:551": "A factory alarm with interior protection.",
+  "Mercedes-Benz:631": "LED headlights in place of halogen bulbs.",
+  "Mercedes-Benz:736": "Open-pore black ash wood trim on the dashboard and doors.",
+  "Mercedes-Benz:772": "The AMG Line front apron and side skirts.",
+  "Mercedes-Benz:782": "AMG Line 18-inch multi-spoke alloys, with wider tyres at the rear.",
+  "Mercedes-Benz:810":
+    "Burmester surround sound: more speakers and a more powerful amplifier than the standard system.",
+  "Mercedes-Benz:871": "The boot opens and closes electrically at the press of a button.",
+  "Mercedes-Benz:873": "Heating in both front seats.",
+  "Mercedes-Benz:877": "Adjustable coloured lighting around the cabin at night.",
+  "Mercedes-Benz:889": "Unlock, start and lock the car with the key in your pocket.",
+  "Mercedes-Benz:141A": "Mercedes' hard-wearing man-made leather, in black.",
+  "Mercedes-Benz:P29":
+    "The AMG Line cabin, typically sports seats, an AMG sports steering wheel and AMG floor mats.",
+  "Mercedes-Benz:P31":
+    "The AMG Line look outside, typically AMG bodystyling, AMG alloys and lowered sports suspension.",
+  "Mercedes-Benz:P17": "Unlock, start and lock the car with the key in your pocket.",
+  "Mercedes-Benz:P44":
+    "Mercedes' parking bundle. The datacard doesn't list its contents; check the individual parking options.",
+  "Mercedes-Benz:P49":
+    "A bundle of mirror features. The datacard doesn't list its contents; check the individual mirror options.",
+  "Mercedes-Benz:U22": "Adjustable lower-back support in the front seats.",
+  "Mercedes-Benz:U25": "Door sills that light up when you open the doors.",
 };

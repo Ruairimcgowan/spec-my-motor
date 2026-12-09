@@ -39,11 +39,14 @@ export function ResultCard({
   result,
   swatch,
   query,
+  byOptions = false,
 }: {
   card: ListingCard;
   result: MatchResult;
   swatch: string | null;
   query: string;
+  /** "I want all the options": the score is the share of the model's options fitted. */
+  byOptions?: boolean;
 }) {
   const href = `/cars/${card.listingId}${query ? `?${query}` : ""}`;
   const showScore = result.niceToHave.length > 0;
@@ -77,9 +80,13 @@ export function ResultCard({
           {showScore && (
             <span
               className="chip border-line bg-background"
-              title="Share of your nice-to-haves this car has"
+              title={
+                byOptions
+                  ? "Share of this model's factory options this car has (options only 'likely' count for less)"
+                  : "Share of your nice-to-haves this car has (options only 'likely' count for less). Must-haves are shown separately."
+              }
             >
-              Spec score {result.score}%
+              {byOptions ? "Options fitted" : "Nice-to-haves"} {result.score}%
             </span>
           )}
           {!card.hasBuildSheet && (

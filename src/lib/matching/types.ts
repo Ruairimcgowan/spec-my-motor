@@ -12,6 +12,13 @@ export type CatalogOption = {
   appliesTo: string[];
   exclusiveGroup: string | null;
   feature: string | null;
+  /**
+   * Options that are alternatives to each other (LED or Laserlight headlights, cruise or adaptive
+   * cruise): a car has one of them. "All the options" counts each group once, as its best member
+   * (highest rank; members with equal rank are equally good, e.g. carbon buckets or comfort seats).
+   */
+  alternativeGroup?: string | null;
+  alternativeRank?: number | null;
 };
 
 /** One option recorded against a car. */

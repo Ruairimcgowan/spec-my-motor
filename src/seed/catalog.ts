@@ -1,5 +1,6 @@
 /**
- * Seed option catalogue for BMW G20 3 Series, BMW G80 M3, Audi B9 A4/S4 and Porsche Taycan (J1).
+ * Seed option catalogue for BMW G20 3 Series, BMW G80 M3, Audi B9 A4/S4, Porsche Taycan (J1)
+ * and Mercedes-Benz W205 C-Class.
  *
  * ACCURACY POLICY (owner asked for "strict"):
  * - Every entry records where its code/name was checked (`source`) and whether it is `verified`.
@@ -18,7 +19,7 @@
  */
 
 export type CatalogSeedEntry = {
-  make: "BMW" | "Audi" | "Porsche";
+  make: "BMW" | "Audi" | "Porsche" | "Mercedes-Benz";
   code: string;
   name: string;
   category:
@@ -117,6 +118,12 @@ const S = {
   porscheConfigurator:
     "Porsche configurator option lists for Taycan builds (codes seen in configurator links, Dec 2026) — https://configurator.porsche.com/en-GB/model/Y1AFH1",
   buildvinPorsche: "BuildVIN Porsche option code list — https://buildvin.com/porsche/codes/",
+  // Mercedes-Benz: codes and descriptions from a real car's factory datacard (Mercedes' own build
+  // record), supplied by its owner. Only options buyers search for are listed.
+  mbDatacardW205:
+    "Mercedes-Benz datacard for a 2017 UK-market C 220 d AMG Line Premium Plus (205.004), supplied by the owner (decoded via LastVIN, Dec 2026).",
+  amsBurmesterC:
+    "auto motor und sport: 'Burmester-Soundsystem: Große Bühne in der Mercedes C-Klasse' — https://www.auto-motor-und-sport.de/technik/burmester-soundsystem-grosse-buehne-in-der-mercedes-c-klasse",
   taycanForumCodes:
     "Taycan Forum: 'Code numbers for Taycan equipment, options and packages (full list)' (community list, seen via search; the page blocks automated reading) — https://www.taycanforum.com/forum/threads/code-numbers-for-taycan-equipment-options-and-package-full-list.2818/",
 };
@@ -126,6 +133,7 @@ const G80 = ["G80"];
 const G20_G80 = ["G20", "G80"];
 const B9 = ["B9"];
 const J1 = ["J1"];
+const W205 = ["W205"];
 
 export const catalogSeed: CatalogSeedEntry[] = [
   // ============================================================================================
@@ -1254,6 +1262,304 @@ export const catalogSeed: CatalogSeedEntry[] = [
     appliesTo: J1,
     verified: false,
     source: `${S.porscheConfigurator}; ${S.buildvinPorsche} ("Heated seats, front/rear")`,
+  },
+  // ============================================================================================
+  // Mercedes-Benz C-Class (W205) — from a factory datacard
+  // ============================================================================================
+  {
+    make: "Mercedes-Benz",
+    code: "149U",
+    name: "Polar White",
+    category: "paint",
+    exclusiveGroup: "paint",
+    swatchHex: "#f1f2ee",
+    appliesTo: W205,
+    verified: true,
+    source: S.mbDatacardW205,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "141A",
+    name: "ARTICO man-made leather, black/anthracite",
+    category: "upholstery",
+    exclusiveGroup: "upholstery",
+    appliesTo: W205,
+    verified: true,
+    source: S.mbDatacardW205,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "782",
+    name: '18" AMG multi-spoke alloy wheels',
+    category: "wheels",
+    exclusiveGroup: "wheels",
+    appliesTo: W205,
+    verified: true,
+    source: S.mbDatacardW205,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "736",
+    name: "Black ash wood trim",
+    category: "trim",
+    appliesTo: W205,
+    verified: true,
+    source: S.mbDatacardW205,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "P29",
+    name: "AMG Line interior",
+    category: "pack",
+    isPack: true,
+    packContents: [],
+    appliesTo: W205,
+    verified: true,
+    source: `${S.mbDatacardW205} Pack contents not listed on the datacard.`,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "P31",
+    name: "AMG Line exterior",
+    category: "pack",
+    isPack: true,
+    packContents: [],
+    appliesTo: W205,
+    verified: true,
+    source: `${S.mbDatacardW205} Pack contents not listed on the datacard.`,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "P17",
+    name: "KEYLESS-GO package",
+    category: "pack",
+    isPack: true,
+    packContents: [],
+    appliesTo: W205,
+    verified: true,
+    source: `${S.mbDatacardW205} Pack contents not listed on the datacard.`,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "P44",
+    name: "Parking package",
+    category: "pack",
+    isPack: true,
+    packContents: [],
+    appliesTo: W205,
+    verified: true,
+    source: `${S.mbDatacardW205} Pack contents not listed on the datacard.`,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "P49",
+    name: "Mirror package",
+    category: "pack",
+    isPack: true,
+    packContents: [],
+    appliesTo: W205,
+    verified: true,
+    source: `${S.mbDatacardW205} Pack contents not listed on the datacard.`,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "218",
+    name: "Reversing camera",
+    category: "driver_assistance",
+    feature: "reversing_camera",
+    appliesTo: W205,
+    verified: true,
+    source: S.mbDatacardW205,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "235",
+    name: "Active Parking Assist",
+    category: "driver_assistance",
+    feature: "parking_assistant",
+    appliesTo: W205,
+    verified: true,
+    source: S.mbDatacardW205,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "440",
+    name: "Cruise control",
+    category: "driver_assistance",
+    feature: "cruise_control",
+    appliesTo: W205,
+    verified: true,
+    source: S.mbDatacardW205,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "513",
+    name: "Traffic Sign Assist",
+    category: "driver_assistance",
+    appliesTo: W205,
+    verified: true,
+    source: S.mbDatacardW205,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "258",
+    name: "Collision Prevention Assist Plus (active braking)",
+    category: "safety",
+    appliesTo: W205,
+    verified: true,
+    source: S.mbDatacardW205,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "551",
+    name: "Anti-theft alarm system",
+    category: "safety",
+    feature: "alarm",
+    appliesTo: W205,
+    verified: true,
+    source: S.mbDatacardW205,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "241",
+    name: "Electrically adjustable driver's seat with memory",
+    category: "seats",
+    feature: "electric_memory_seats",
+    appliesTo: W205,
+    verified: true,
+    source: S.mbDatacardW205,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "U22",
+    name: "Lumbar support",
+    category: "seats",
+    appliesTo: W205,
+    verified: true,
+    source: S.mbDatacardW205,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "873",
+    name: "Heated front seats",
+    category: "comfort",
+    feature: "heated_front_seats",
+    appliesTo: W205,
+    verified: true,
+    source: S.mbDatacardW205,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "413",
+    name: "Panoramic sliding sunroof",
+    category: "comfort",
+    feature: "sunroof",
+    appliesTo: W205,
+    verified: true,
+    source: S.mbDatacardW205,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "889",
+    name: "KEYLESS-GO",
+    category: "comfort",
+    feature: "keyless_entry",
+    appliesTo: W205,
+    verified: true,
+    source: S.mbDatacardW205,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "871",
+    name: "Electric boot opening and closing",
+    category: "comfort",
+    appliesTo: W205,
+    verified: true,
+    source: S.mbDatacardW205,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "249",
+    name: "Auto-dimming interior and exterior mirrors",
+    category: "comfort",
+    feature: "auto_dimming_mirrors",
+    appliesTo: W205,
+    verified: true,
+    source: S.mbDatacardW205,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "500",
+    name: "Electrically folding door mirrors",
+    category: "comfort",
+    appliesTo: W205,
+    verified: true,
+    source: S.mbDatacardW205,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "877",
+    name: "Ambient lighting",
+    category: "comfort",
+    feature: "ambient_lighting",
+    appliesTo: W205,
+    verified: true,
+    source: S.mbDatacardW205,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "531",
+    name: "COMAND Online navigation",
+    category: "tech",
+    appliesTo: W205,
+    verified: true,
+    source: S.mbDatacardW205,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "810",
+    name: "Burmester surround sound system",
+    category: "audio",
+    feature: "premium_audio",
+    appliesTo: W205,
+    verified: true,
+    source: `${S.mbDatacardW205} Datacard says "premium sound system"; Burmester per ${S.amsBurmesterC}.`,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "631",
+    name: "LED headlights",
+    category: "lighting",
+    appliesTo: W205,
+    verified: true,
+    source: S.mbDatacardW205,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "772",
+    name: "AMG bodystyling (front apron, side skirts)",
+    category: "exterior",
+    appliesTo: W205,
+    verified: true,
+    source: S.mbDatacardW205,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "U25",
+    name: "Illuminated door sills",
+    category: "exterior",
+    appliesTo: W205,
+    verified: true,
+    source: S.mbDatacardW205,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "486",
+    name: "Sports suspension",
+    category: "performance",
+    appliesTo: W205,
+    verified: true,
+    source: S.mbDatacardW205,
   },
 ];
 

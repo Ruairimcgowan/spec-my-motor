@@ -131,7 +131,7 @@ function carHtml(h: PendingHit, query: string) {
 <div style="font-size:13px;color:#5f6670">${escapeHtml([h.card.paintName, formatMiles(h.card.mileage), `${h.card.dealerName}${h.card.dealerTown ? `, ${h.card.dealerTown}` : ""}`].filter(Boolean).join(" · "))}</div>
 ${h.result.isFullMatch ? "" : `<div style="font-size:12px;font-weight:bold;color:#991b1b;margin-top:4px">Near miss</div>`}
 <div style="font-size:12px;margin-top:4px">${chips}</div>
-${h.result.niceToHave.length ? `<div style="font-size:12px;color:#5f6670">Spec score ${h.result.score}%</div>` : ""}
+${h.result.niceToHave.length ? `<div style="font-size:12px;color:#5f6670">Nice-to-haves ${h.result.score}%</div>` : ""}
 </div>`;
 }
 

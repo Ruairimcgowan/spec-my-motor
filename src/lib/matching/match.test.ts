@@ -295,6 +295,57 @@ describe('"all the options"', () => {
   });
 });
 
+describe('"all the options" with alternatives', () => {
+  // Headlights: LED < Laserlight. A car has one or the other, never both.
+  const alt = new CatalogIndex([
+    opt({ make: "BMW", code: "494", name: "Heated seats" }),
+    opt({ make: "BMW", code: "5A2", name: "LED", alternativeGroup: "lights", alternativeRank: 1 }),
+    opt({
+      make: "BMW",
+      code: "5AZ",
+      name: "Laser",
+      alternativeGroup: "lights",
+      alternativeRank: 3,
+    }),
+    opt({
+      make: "BMW",
+      code: "48C",
+      name: "Buckets",
+      alternativeGroup: "seats",
+      alternativeRank: 1,
+    }),
+    opt({
+      make: "BMW",
+      code: "459",
+      name: "Memory",
+      alternativeGroup: "seats",
+      alternativeRank: 1,
+    }),
+  ]);
+
+  it("counts each group once, as its best option", () => {
+    const r = evaluate(car(), spec({ allOptions: true }), alt);
+    expect(r.niceToHave.map((n) => n.requirement.codes)).toEqual([
+      ["494"],
+      ["5AZ"],
+      ["48C", "459"],
+    ]);
+  });
+
+  it("lets a fully loaded car score 100%", () => {
+    const loaded = car({ options: [bs("494"), bs("5AZ"), bs("459")] });
+    expect(evaluate(loaded, spec({ allOptions: true }), alt).score).toBe(100);
+    // The lesser headlights don't count as the best.
+    const led = car({ options: [bs("494"), bs("5A2"), bs("48C")] });
+    expect(evaluate(led, spec({ allOptions: true }), alt).score).toBe(67);
+  });
+
+  it("doesn't repeat an option already asked for", () => {
+    const r = evaluate(car(), spec({ allOptions: true, mustHave: ["5AZ"] }), alt);
+    expect(r.niceToHave.map((n) => n.requirement.codes)).toEqual([["494"], ["48C", "459"]]);
+  });
+});
+
 describe("hard filters", () => {
   it("passes when nothing is set", () => {
     expect(failedHardFilters(car(), spec({}))).toEqual([]);

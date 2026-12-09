@@ -64,6 +64,8 @@ export async function loadCatalogRows(db: DB): Promise<CatalogOption[]> {
     appliesTo: r.appliesTo,
     exclusiveGroup: r.exclusiveGroup,
     feature: r.feature,
+    alternativeGroup: r.alternativeGroup,
+    alternativeRank: r.alternativeRank,
   }));
 }
 

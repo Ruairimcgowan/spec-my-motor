@@ -135,10 +135,10 @@ describe("plain-English search", () => {
 
   it("keeps a make we don't list, so the search finds nothing rather than other cars", async () => {
     setAiProviderForTests(
-      new FakeProvider([{ ...emptyQuery, make: "mercedes", mustHave: ["feature:head_up_display"] }]),
+      new FakeProvider([{ ...emptyQuery, make: "volvo", mustHave: ["feature:head_up_display"] }]),
     );
-    const r = await parseQuery(db, "Mercedes C-Class with HUD");
-    expect(r.spec.make).toBe("Mercedes-Benz");
+    const r = await parseQuery(db, "Volvo XC90 with HUD");
+    expect(r.spec.make).toBe("Volvo");
     expect((await runSearch(db, r.spec)).matches).toHaveLength(0);
   });
 

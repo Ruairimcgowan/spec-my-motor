@@ -41,7 +41,7 @@ export const NL_FIXTURES: NlFixture[] = [
       models: ["3 Series"],
       fuels: ["Plug-in hybrid"],
       paintCodes: ["C31"],
-      mustHave: ["337", "Z0J", "494", "403"],
+      mustHave: ["337", "610", "688", "6U8", "494", "403"], // the Technology Pack means its contents
     },
   },
   {
@@ -158,7 +158,7 @@ export const NL_FIXTURES: NlFixture[] = [
       paintCodes: ["LY9T"],
       yearMin: 2019,
       mustHave: ["9VS"],
-      niceToHave: ["WB3"],
+      niceToHave: ["4I3"], // the pack's other item, B&O, is already a must-have
     },
   },
   {
