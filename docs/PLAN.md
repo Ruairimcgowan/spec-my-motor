@@ -119,22 +119,33 @@ Alert matching runs whenever a new listing is ingested or a car is decoded, agai
 4. **Deep links (no data copied)**: for each saved search, generate pre-filled search URLs on Auto Trader and UsedCarsNI so users can check those sites in one click. We do not fetch or store their results.
 5. **Later, only with agreement**: eBay Browse API (requires eBay approval and a contract), a licensing deal with UsedCarsNI or another regional site, Auto Trader's AI/MCP endpoints if they open them to third parties.
 
-**Routes to dealer stock (researched Dec 2026).** No dealer group was found whose public terms
-allow reusing their listings, and Auto Trader's Connect terms restrict passing data on. Every
-legitimate route goes through the dealer's permission, and the plumbing already exists:
+**Routes to dealer stock (checked dealer by dealer, 9 Dec 2026).** Details and quotes are in
+`docs/research/ni-dealer-sources.md`.
 
-- **Auto Trader Connect**: a dealer can ask Auto Trader to give an approved technology partner
-  access to their own stock (request form on Auto Trader's retailer site). Becoming a partner
-  means passing their integration checks; most NI dealers list on Auto Trader, so one
-  integration could reach many dealers.
-  https://autotrader.co.uk/partners/retailer/auto-trader-connect/retail-essentials
-- **Motors.co.uk**: dealers can request a CSV export of their stock to an FTP location of their
-  choice; our importer already reads CSV.
-- **eBay Motors Pro**: dealers can create a separate upload login for a third party.
-- **The dealer's website provider**: most dealer sites run off a stock feed that the provider can
-  send to another destination at the dealer's request.
-- **Paid aggregated data** (e.g. MarketCheck UK): coverage without dealer-by-dealer setup, but
-  check whether the licence allows republishing listings.
+We checked 24 Northern Ireland dealers: 4 prohibit reuse, 12 say nothing, 8 couldn't be read,
+and none allow it. None of them publishes an open feed.
+
+- **Prohibit:** Charles Hurst, Agnew/Sytner, Desmond Motors and MB Motors.
+- **Say nothing:** Donnelly, Roadside, Eakin, and most small independents. Copyright and
+  database right still apply, so this is not permission.
+- **Couldn't read:** blocked by bot protection, mostly sites run by Click Dealer.
+
+UsedCarsNI's terms forbid copying, and DoneDeal's API excludes marketplaces without written
+approval. Every lawful route goes through the dealer's consent:
+
+- **The dealer's stock software (best route)**: MotorDesk, Dragon2000, Click Dealer, Spidersnet
+  and Car Dealer 5 already send NI dealers' stock to UsedCarsNI. The dealer asks its provider to
+  add us as a destination. MotorDesk builds new feeds "usually free of charge".
+- **Motors.co.uk**: a dealer can have a CSV export of its stock sent to an FTP location of its
+  choice by emailing feedqueries@motors.co.uk. Our importer already reads CSV.
+- **Auto Trader Connect**: the dealer nominates a partner, but the partner needs its own licence
+  with Auto Trader, which may refuse a rival marketplace. Content that Auto Trader generates
+  can't be passed on.
+- **Direct licence**: MB Motors' terms invite licence requests.
+- **Not routes:**
+  - eBay Motors Pro: its upload login is import-only.
+  - MarketCheck: its terms forbid storing data or competing with it.
+  - Scraping any dealer or marketplace site (section 10).
 
 The dealer embed idea (section 11) is the incentive that gets dealers to say yes.
 
