@@ -119,6 +119,45 @@ Alert matching runs whenever a new listing is ingested or a car is decoded, agai
 4. **Deep links (no data copied)**: for each saved search, generate pre-filled search URLs on Auto Trader and UsedCarsNI so users can check those sites in one click. We do not fetch or store their results.
 5. **Later, only with agreement**: eBay Browse API (requires eBay approval and a contract), a licensing deal with UsedCarsNI or another regional site, Auto Trader's AI/MCP endpoints if they open them to third parties.
 
+**Routes to dealer stock (researched Dec 2026).** No dealer group was found whose public terms
+allow reusing their listings, and Auto Trader's Connect terms restrict passing data on. Every
+legitimate route goes through the dealer's permission, and the plumbing already exists:
+
+- **Auto Trader Connect**: a dealer can ask Auto Trader to give an approved technology partner
+  access to their own stock (request form on Auto Trader's retailer site). Becoming a partner
+  means passing their integration checks; most NI dealers list on Auto Trader, so one
+  integration could reach many dealers.
+  https://autotrader.co.uk/partners/retailer/auto-trader-connect/retail-essentials
+- **Motors.co.uk**: dealers can request a CSV export of their stock to an FTP location of their
+  choice; our importer already reads CSV.
+- **eBay Motors Pro**: dealers can create a separate upload login for a third party.
+- **The dealer's website provider**: most dealer sites run off a stock feed that the provider can
+  send to another destination at the dealer's request.
+- **Paid aggregated data** (e.g. MarketCheck UK): coverage without dealer-by-dealer setup, but
+  check whether the licence allows republishing listings.
+
+The dealer embed idea (section 11) is the incentive that gets dealers to say yes.
+
+**Factory option data (researched Dec 2026).** Options aren't in the VIN, and no free source covers
+them at scale. Manufacturers now sell it directly, which beats decoder sites:
+
+- **Mercedes-Benz Vehicle Data Hub** (https://vdh.mercedes-benz.com): "Vehicle Data (VIN/FIN)"
+  returns factory data and standard and special equipment by VIN — datacard-level data.
+  Business sign-up; pricing, terms and UK coverage are behind a Mercedes-Benz ID login. Ask
+  whether showing the data on a public marketplace is allowed.
+- **VW Group Info Services "VIN Specification"** (https://drivesomethinggreater.com/products/vin-specification):
+  PR option codes with descriptions for VW, Audi, Skoda, SEAT and Cupra by VIN, under contract;
+  there's a "Retail & Importer" variant. Ask the same questions.
+- **BMW CarData**: owner-consented connected-car data; nothing found saying it includes factory
+  options. BMW options stay with a decode provider (One Auto or similar).
+- **Free, legitimate routes**: dealers can pull datacards/build sheets from their manufacturer
+  systems and include option codes in their feed; owners can supply their own car's datacard (as
+  done for the W205 test car); VW Group and Porsche cars carry an option-code sticker that a
+  dealer could photograph, with the AI reading the codes (labelled by source, never deciding a
+  match).
+- **Not usable**: enthusiast decoder sites (e.g. lastvin.com) give no API, terms or data source,
+  so building on them would be scraping without agreement (section 10).
+
 ---
 
 ## 6. Options decoding (paid per car, done once)
