@@ -59,6 +59,27 @@ const catalog = new CatalogIndex([
     isPack: true,
     packContents: ["610", "688"],
   }),
+  opt({
+    make: "Mercedes-Benz",
+    code: "235",
+    name: "Active Parking Assist",
+    feature: "parking_assistant",
+    packContents: ["220"],
+  }),
+  opt({
+    make: "Mercedes-Benz",
+    code: "220",
+    name: "PARKTRONIC",
+    feature: "parking_sensors_front_rear",
+  }),
+  opt({
+    make: "Mercedes-Benz",
+    code: "P44",
+    name: "Parking package",
+    category: "pack",
+    isPack: true,
+    packContents: ["235"],
+  }),
   opt({ make: "Audi", code: "4A3", name: "Heated front seats", feature: "heated_front_seats" }),
   opt({ make: "Audi", code: "KS1", name: "Head-up display", feature: "head_up_display" }),
   opt({
@@ -110,6 +131,17 @@ describe("pack expansion", () => {
       viaPack: "Z0J",
     });
     expect(present.get("688")?.viaPack).toBe("Z0J");
+  });
+
+  it("gives a car what its options include, through packs too", () => {
+    expect(expandOptions("Mercedes-Benz", [bs("235")], catalog).get("220")).toMatchObject({
+      source: "build_sheet",
+      viaPack: "235",
+    });
+    // Parking package → Active Parking Assist → PARKTRONIC, credited to the package.
+    const present = expandOptions("Mercedes-Benz", [bs("P44")], catalog);
+    expect(present.get("235")?.viaPack).toBe("P44");
+    expect(present.get("220")?.viaPack).toBe("P44");
   });
 
   it("prefers direct evidence over a pack, and stronger evidence over weaker", () => {

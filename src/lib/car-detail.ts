@@ -11,6 +11,8 @@ export type BuildSheetRow = {
   category: string;
   isPack: boolean;
   packContents: { code: string; name: string }[];
+  /** The pack or option this one came with ("Included with Active Parking Assist"), if any. */
+  via: { code: string; name: string; isPack: boolean } | null;
   evidence: PresentOption;
   evidenceText: string | null;
   verifiedCode: boolean;
@@ -62,6 +64,13 @@ export async function loadCarDetail(db: DB, listingId: number) {
         code,
         name: meta.get(code.toUpperCase())?.name ?? code,
       })),
+      via: p.viaPack
+        ? {
+            code: p.viaPack,
+            name: meta.get(p.viaPack.toUpperCase())?.name ?? p.viaPack,
+            isPack: meta.get(p.viaPack.toUpperCase())?.isPack ?? false,
+          }
+        : null,
       evidence: p,
       evidenceText: p.viaPack ? null : (evidenceText.get(p.code.toUpperCase()) ?? null),
       verifiedCode: c?.verified ?? false,

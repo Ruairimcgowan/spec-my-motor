@@ -12,7 +12,19 @@ import type { UiOption } from "@/lib/catalog-ui";
 import { CATEGORY_LABELS, CATEGORY_ORDER } from "@/lib/format";
 import { FEATURE_DESCRIPTIONS, FEATURE_LABELS } from "@/lib/matching/catalog";
 import { NI_TOWNS } from "@/lib/matching/geo";
-import { expandPackRefs, packWant, setPackWant, type Want } from "@/lib/packs";
+import {
+  allowedWant,
+  dropCovered,
+  effectiveWant,
+  expandPackRefs,
+  featureIncludes,
+  includedFloors,
+  optionIncludes,
+  packWant,
+  setPackWant,
+  type Floor,
+  type Want,
+} from "@/lib/packs";
 import type { ModelFacet } from "@/lib/search";
 import type { SearchSpec } from "@/lib/spec";
 import { searchHref } from "@/lib/spec-url";
@@ -116,10 +128,25 @@ export function SpecForm({
     set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
     changed();
   };
+  // What each option (or feature) includes: choosing Active Parking Assist brings the parking
+  // sensors, so they're greyed out at that setting.
+  const includes = useMemo(
+    () => (useFeatures ? featureIncludes(catalog) : optionIncludes(options)),
+    [useFeatures, catalog, options],
+  );
+  const floors = useMemo(() => includedFloors(includes, wants), [includes, wants]);
+  const refName = (ref: string) =>
+    ref.startsWith("feature:")
+      ? (FEATURE_LABELS[ref.slice(8)] ?? ref.slice(8))
+      : (byCode.get(ref)?.name ?? ref);
+
   const setWant = (ref: string, w: Want) => {
     const pack = byCode.get(ref);
-    // A pack is a shortcut for its contents: setting it sets everything in it.
-    setWants((prev) => (pack?.isPack ? setPackWant(pack, w, prev) : { ...prev, [ref]: w }));
+    // A pack is a shortcut for its contents: setting it sets everything in it. Settings the new
+    // choice already covers are dropped, so they come back unset when it's unticked.
+    setWants((prev) =>
+      dropCovered(includes, pack?.isPack ? setPackWant(pack, w, prev) : { ...prev, [ref]: w }),
+    );
     changed();
   };
 
@@ -185,9 +212,14 @@ export function SpecForm({
 
   /** The hover text for an option: what it is, what a pack contains, and how sure we are. */
   const optionTip = (o: UiOption) =>
-    o.description || o.isPack || !o.verified ? (
+    o.description || o.isPack || o.packContents.length || !o.verified ? (
       <>
         {o.description && <p>{o.description}</p>}
+        {!o.isPack && o.packContents.length > 0 && (
+          <p className="mt-2">
+            Includes {o.packContents.map((c) => byCode.get(c)?.name ?? c).join(", ")}.
+          </p>
+        )}
         {o.isPack && (
           <>
             <p className="mt-2 font-semibold">In this pack:</p>
@@ -215,17 +247,26 @@ export function SpecForm({
 
   const wantRow = (ref: string, label: React.ReactNode, extra?: React.ReactNode) => {
     const pack = byCode.get(ref);
+    const floor = pack?.isPack ? undefined : floors.get(ref);
     const { want, partial } = pack?.isPack
       ? packWant(pack, wants)
-      : { want: wants[ref] ?? "any", partial: false };
+      : { want: effectiveWant(ref, wants, floors), partial: false };
+    // Included with a must-have: nothing to choose, so the whole row is greyed out.
+    const locked = floor?.want === "must";
     return (
-      <div key={ref} className="py-1.5">
+      <div key={ref} className={`py-1.5 ${locked ? "opacity-50" : ""}`}>
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 text-sm">
             {label}
             {partial && <span className="block text-xs text-muted">Partly selected</span>}
+            {floor && <IncludedNote floor={floor} name={refName} />}
           </div>
-          <WantToggle value={want} onChange={(w) => setWant(ref, w)} name={ref} />
+          <WantToggle
+            value={want}
+            onChange={(w) => setWant(ref, w)}
+            name={ref}
+            allowed={(w) => !locked && allowedWant(w, floor)}
+          />
         </div>
         {extra}
       </div>
@@ -518,14 +559,29 @@ export function SpecForm({
   );
 }
 
+/** "Included with Active Parking Assist": why an option is greyed out or can't go lower. */
+function IncludedNote({ floor, name }: { floor: Floor; name: (ref: string) => string }) {
+  const by = floor.by.map(name).join(" and ");
+  return (
+    <span className="block text-xs text-muted">
+      {floor.want === "must"
+        ? `Included with ${by}`
+        : `Comes with ${by} (nice-to-have), so at least Nice`}
+    </span>
+  );
+}
+
 function WantToggle({
   value,
   onChange,
   name,
+  allowed = () => true,
 }: {
   value: Want;
   onChange: (w: Want) => void;
   name: string;
+  /** Settings that can be chosen; the rest are disabled (an option included with another). */
+  allowed?: (w: Want) => boolean;
 }) {
   const opts: [Want, string][] = [
     ["any", "Any"],
@@ -544,15 +600,16 @@ function WantToggle({
           role="radio"
           aria-checked={value === w}
           key={w}
+          disabled={!allowed(w)}
           onClick={() => onChange(w)}
-          className={`px-2 py-0.5 ${
+          className={`px-2 py-0.5 disabled:cursor-not-allowed ${
             value === w
               ? w === "must"
                 ? "bg-brand text-white"
                 : w === "nice"
                   ? "bg-accent text-black"
                   : "bg-background"
-              : "bg-white text-muted"
+              : "bg-white text-muted disabled:text-line"
           }`}
         >
           {label}

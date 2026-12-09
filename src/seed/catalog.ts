@@ -39,6 +39,11 @@ export type CatalogSeedEntry = {
     | "performance"
     | "other";
   isPack?: boolean;
+  /**
+   * Options this one includes. For a pack, its contents. For an ordinary option, the lesser
+   * options that always come with it (Active Parking Assist includes the parking sensors):
+   * a car with it counts as having them, and choosing it in a search greys them out.
+   */
   packContents?: string[];
   appliesTo?: string[]; // generations; empty = all generations of this make in the seed
   exclusiveGroup?: string;
@@ -643,8 +648,20 @@ export const catalogSeed: CatalogSeedEntry[] = [
     category: "driver_assistance",
     appliesTo: G20_G80,
     feature: "parking_assistant",
+    // Builds on Parking Assistant, which includes PDC front and rear and the reversing camera.
+    packContents: ["508", "3AG"],
     verified: true,
     source: S.bmwNaM5OrderingGuide2022,
+  },
+  {
+    make: "BMW",
+    code: "508",
+    name: "Park Distance Control (front and rear sensors)",
+    category: "driver_assistance",
+    appliesTo: G20_G80,
+    feature: "parking_sensors_front_rear",
+    verified: false,
+    source: "BMW option code 508; not yet checked against a G20/G80 ordering guide.",
   },
   {
     make: "BMW",
@@ -1377,9 +1394,22 @@ export const catalogSeed: CatalogSeedEntry[] = [
     name: "Active Parking Assist",
     category: "driver_assistance",
     feature: "parking_assistant",
+    // Mercedes' own name for 235 is "Active Parking Assist incl. PARKTRONIC", so build sheets
+    // with 235 don't list 220 separately.
+    packContents: ["220"],
     appliesTo: W205,
     verified: true,
     source: S.mbDatacardW205,
+  },
+  {
+    make: "Mercedes-Benz",
+    code: "220",
+    name: "PARKTRONIC (front and rear parking sensors)",
+    category: "driver_assistance",
+    feature: "parking_sensors_front_rear",
+    appliesTo: W205,
+    verified: true,
+    source: `${S.mbDatacardW205} Listed on its own only when ordered without Active Parking Assist (235).`,
   },
   {
     make: "Mercedes-Benz",

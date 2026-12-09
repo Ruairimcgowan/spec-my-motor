@@ -41,9 +41,11 @@ function better(a: PresentOption, b: PresentOption | undefined): boolean {
 }
 
 /**
- * The car's options after pack expansion: if a car has a pack, it has everything in the pack,
- * with the same source and confidence as the pack. Where an option has several pieces of
- * evidence (e.g. build sheet and listing text) the strongest wins.
+ * The car's options after expansion: if a car has a pack, it has everything in the pack, and if
+ * it has an option that includes others (Active Parking Assist includes the parking sensors), it
+ * has those too, with the same source and confidence. `viaPack` names the outermost option they
+ * came with. Where an option has several pieces of evidence (e.g. build sheet and listing text)
+ * the strongest wins.
  */
 export function expandOptions(
   make: string,
@@ -57,12 +59,16 @@ export function expandOptions(
   };
   for (const o of options) {
     put({ code: o.code, source: o.source, confidence: o.confidence, viaPack: null });
-    const entry = catalog.get(make, o.code);
-    if (entry?.isPack) {
-      for (const inner of entry.packContents) {
-        put({ code: inner, source: o.source, confidence: o.confidence, viaPack: entry.code });
+    const seen = new Set([o.code.toUpperCase()]);
+    const walk = (code: string) => {
+      for (const inner of catalog.get(make, code)?.packContents ?? []) {
+        if (seen.has(inner.toUpperCase())) continue;
+        seen.add(inner.toUpperCase());
+        put({ code: inner, source: o.source, confidence: o.confidence, viaPack: o.code });
+        walk(inner);
       }
-    }
+    };
+    walk(o.code);
   }
   return present;
 }

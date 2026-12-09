@@ -136,7 +136,7 @@ async function Compare({ searchParams }: { searchParams: PageProps<"/compare">["
                               </span>
                             )}
                             {cell.evidence.viaPack && (
-                              <span className="text-xs text-muted">in pack</span>
+                              <span className="text-xs text-muted">included</span>
                             )}
                           </span>
                         ) : (

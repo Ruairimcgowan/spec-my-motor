@@ -50,6 +50,8 @@ export const OPTION_DESCRIPTIONS: Record<string, string> = {
   "BMW:3AG": "A camera showing what's behind the car when reversing.",
   "BMW:5DN":
     "Self-parking plus a 360-degree view around the car, so you can see kerbs and obstacles.",
+  "BMW:508":
+    "Sensors in the front and rear bumpers that beep and show how close you are to obstacles.",
   "BMW:5AS": "Warns you if you drift out of your lane or are about to hit something ahead.",
   "BMW:5AU":
     "BMW's fuller assistance package: cruise control that keeps a set distance and can stop and go in traffic, plus steering help on motorways.",
@@ -123,6 +125,8 @@ export const OPTION_DESCRIPTIONS: Record<string, string> = {
   "Porsche:4A4": "Heating in the front and rear seats.",
   // --- Mercedes-Benz C-Class (W205) -------------------------------------------------------------
   "Mercedes-Benz:218": "A camera showing what's behind the car when reversing.",
+  "Mercedes-Benz:220":
+    "Sensors in the front and rear bumpers that beep and show how close you are to obstacles.",
   "Mercedes-Benz:235":
     "The car steers itself into parallel and bay spaces while you control the pedals.",
   "Mercedes-Benz:241":

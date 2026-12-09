@@ -297,12 +297,13 @@ function BuildSheet({
                         </span>
                       )}
                     </div>
-                    {r.evidence.viaPack && (
+                    {r.via && (
                       <div className="text-xs text-muted">
-                        Included in pack {r.evidence.viaPack}
+                        {r.via.isPack ? "Included in pack" : "Included with"} {r.via.name}{" "}
+                        <span className="font-mono">{r.via.code}</span>
                       </div>
                     )}
-                    {r.isPack && r.packContents.length > 0 && (
+                    {r.packContents.length > 0 && (
                       <div className="text-xs text-muted">
                         Includes: {r.packContents.map((c) => c.name).join(", ")}
                       </div>
