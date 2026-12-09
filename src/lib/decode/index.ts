@@ -70,6 +70,26 @@ export async function decodeBudget(db: DB, provider: string, now = new Date()) {
   };
 }
 
+/**
+ * A previous decode from the cache only: never calls (or pays) the provider. `undefined` means
+ * it hasn't been looked up; `null` means it was, and the provider had no data.
+ */
+export async function cachedDecode(
+  db: DB,
+  req: DecodeRequest,
+  provider: DecodeProvider = getDecodeProvider(),
+): Promise<DecodeResult | null | undefined> {
+  const key = lookupKey(req);
+  if (!key) return undefined;
+  const [cached] = await db
+    .select()
+    .from(t.decodeCache)
+    .where(and(eq(t.decodeCache.provider, provider.name), eq(t.decodeCache.lookupKey, key)));
+  if (!cached) return undefined;
+  const response = cached.response as DecodeResult | { notFound: true };
+  return "notFound" in response ? null : response;
+}
+
 /** Look a car up, using the cache first and respecting brand filter and spend caps. */
 export async function decode(
   db: DB,
