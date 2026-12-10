@@ -117,7 +117,7 @@ Alert matching runs whenever a new listing is ingested or a car is decoded, agai
 2. **Dealer feeds (with consent)**: CSV/XML/JSON import with a mapping config per dealer. Most dealer websites already run off a stock feed, so ask dealers to point it at us. Store consent on the dealer record.
 3. **Manual entry**: an admin form to add a listing by registration (useful for the pilot).
 4. **Deep links (no data copied)**: for each saved search, generate pre-filled search URLs on Auto Trader and UsedCarsNI so users can check those sites in one click. We do not fetch or store their results.
-5. **Later, only with agreement**: eBay Browse API (requires eBay approval and a contract), a licensing deal with UsedCarsNI or another regional site, Auto Trader's AI/MCP endpoints if they open them to third parties.
+5. **Later, only with agreement**: eBay Browse API (needs eBay Partner Network approval; eBay results must be shown in a separate block, not mixed with ours, and refreshed within 6 hours), a licensing deal with UsedCarsNI, Gumtree, DoneDeal or another regional site, Auto Trader's AI/MCP endpoints if they open them to third parties. Facebook Marketplace has no read API and is out. See `docs/research/ni-dealer-sources.md`.
 
 **Routes to dealer stock (checked dealer by dealer, 9 Dec 2026).** Details and quotes are in
 `docs/research/ni-dealer-sources.md`.

@@ -1,4 +1,4 @@
-# Northern Ireland dealer stock: who lets us use their listings? (9 Dec 2026)
+# Northern Ireland car listings: who lets us use them? (9–10 Dec 2026)
 
 **Short answer:** none of the 24 NI dealers checked gives permission to reuse their listings, and
 none publishes an open stock feed or API. Every lawful route runs through the dealer's consent,
@@ -111,8 +111,74 @@ destination at the dealer's request is routine for them:
 3. Have the dealer ask their provider to add SpecMyMotor as a destination.
 4. Make MB Motors the first direct licence request, since its terms invite one.
 
+## Classifieds sites (checked 10 Dec 2026)
+
+**Short answer:** no classifieds site offers a lawful way to read its car ads.
+
+- Every site reserves its rights in its terms.
+- DoneDeal, UsedCarsNI and PistonHeads also block car aggregators by name in robots.txt.
+- eBay's API is the only official read route, and its conditions rule out mixing eBay ads into
+  our results.
+
+| Site                     | Verdict                      | What it would take                                                          |
+| ------------------------ | ---------------------------- | --------------------------------------------------------------------------- |
+| Gumtree UK               | Written agreement needed     | A data deal with Gumtree.com Ltd                                            |
+| Facebook Marketplace     | Not usable                   | Nothing realistic                                                           |
+| eBay UK Motors           | API only, tight conditions   | eBay Partner Network approval and a separate eBay block                     |
+| DoneDeal                 | Written agreement needed     | A licence; its API excludes aggregators unless approved in writing          |
+| PistonHeads (CarGurus)   | Not usable without a licence | A licence from CarGurus UK                                                  |
+| Preloved                 | Written agreement needed     | A licence from JPLC Ltd                                                     |
+| Motors.co.uk (Cazoo)     | Written agreement needed     | A syndication deal; dealer stock only, so dealer feeds cover it anyway      |
+| Friday-Ad, NI newspapers | Unconfirmed; assume reserved | Low value for NI; no NI paper has a live motors classifieds section or feed |
+
+- **Gumtree:**
+  - Its terms say "You agree not to copy, distribute or modify content from Gumtree without our
+    express written consent", and ban "any robot spider, scraper or other automated means".
+  - There is no public or partner read API.
+  - Sellers grant Gumtree a non-exclusive licence, so Gumtree could license the ads to us, but
+    we have no rights of our own.
+  - Terms: https://www.gumtree.com/termsofuse
+- **Facebook Marketplace:**
+  - Facebook says "Collection of data on Facebook through automated means is prohibited unless
+    you have express written permission from Facebook".
+  - Marketplace and vehicle catalogue APIs only let sellers push listings in; nothing reads them
+    out.
+  - The Meta Content Library is for non-profit researchers only.
+- **eBay UK Motors:**
+  - The Browse API covers eBay UK, but production access is for approved partners.
+  - Its licence requires that eBay content "may not be co-mingled or combined with non-eBay
+    Content" and is no more than 6 hours older than eBay's own site.
+  - It bans using eBay content to build "any site or service competitive to eBay Services".
+  - Many car ads are auctions or classified ads, which the API only returns if we ask for them.
+  - So eBay could only appear as a separate, eBay-branded section.
+  - Licence: https://developer.ebay.com/develop/get-started/api-license-agreement
+- **DoneDeal:** bans "any robot, spider… or other automated device… to access, retrieve or index
+  any portion of the Website" _(snippet)_. Its robots.txt blocks the car aggregators oodlebot and
+  OOYYO by name.
+- **PistonHeads:**
+  - Allows "personal and non-commercial use" only, and bans "systematic extraction of data".
+  - Its robots.txt disallows `/classifieds/used-cars/uk*`.
+  - Terms: https://www.pistonheads.com/terms-and-conditions
+- **Preloved:** "You must not use any part of the Content on Preloved for commercial purposes
+  without obtaining a licence".
+
+**Legal background:**
+
+- **Innoweb v Wegener (CJEU C-202/12, 2013):** a meta-search engine over car-ad sites infringed
+  database right. It offered the same kind of search form, searched the other site in real time
+  and showed the results in its own format. That is exactly what a search across classifieds
+  would be.
+- **Ryanair v PR Aviation (C-30/14):** a site's terms can forbid scraping even where database
+  right doesn't apply.
+- **Private sellers:** their ads contain names, phone numbers and locations, which UK GDPR
+  protects. Bulk copying would need a documented legitimate-interests case and notices to people
+  we never dealt with. The ICO calls scraping "invisible processing".
+
+**Conclusion:** classifieds are only possible through written licences. Private-seller stock is
+out of reach for the pilot; dealer stock comes through dealer feeds.
+
 ## Competitor note
 
-**Forecourt** is an NI-only listings site launched with 11 dealers. Listings are free, and it
-offers "automatic stock uploads from dealers' own websites". This is the same dealer-consent
-model. _(AM Online snippet; launch year not confirmed.)_
+**Forecourt** is an NI-only listings site that launched in October 2025 with 11 dealers. Listings
+are free, and it offers "automatic stock uploads from dealers' own websites", the same
+dealer-consent model. It is also a possible early partner. _(AM Online snippet.)_
