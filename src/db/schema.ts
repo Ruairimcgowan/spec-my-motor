@@ -306,6 +306,10 @@ export const alertMatches = pgTable(
       .default(sql`'{}'::text[]`),
     createdAt: createdAt(),
     notifiedAt: ts("notified_at"),
+    /** The price when we last told the buyer about this car (whole pounds). */
+    notifiedPrice: integer("notified_price"),
+    /** Set when this is a price-drop alert: what the car cost last time they heard about it. */
+    previousPrice: integer("previous_price"),
   },
   (t) => [uniqueIndex("alert_matches_search_listing_idx").on(t.savedSearchId, t.listingId)],
 );
@@ -314,7 +318,7 @@ export const alertMatches = pgTable(
 // Paid API plumbing: decode cache, spend tracking, AI cache
 // ---------------------------------------------------------------------------------------------
 
-/** Never pay twice for the same VIN/VRM: provider responses are cached forever. */
+/** Never pay twice for the same car: provider responses are kept (see src/lib/decode). */
 export const decodeCache = pgTable(
   "decode_cache",
   {

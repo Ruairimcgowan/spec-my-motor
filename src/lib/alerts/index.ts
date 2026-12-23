@@ -4,10 +4,11 @@
  * Flow: a listing is added or a car is decoded → `matchListing` checks it against every active
  * saved search (using the same deterministic matcher as search) → new hits go into
  * `alert_matches` with notified_at = null → `sendInstantAlerts` / `sendDailyDigests` email them
- * and stamp notified_at, so nobody is told about the same car twice.
+ * and stamp notified_at, so nobody is told about the same car twice — unless its price drops by
+ * at least MIN_PRICE_DROP since they last heard, which earns a "price drop" alert.
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { DB } from "@/db/client";
 import * as t from "@/db/schema";
 import { trackEvent } from "@/lib/analytics";
@@ -20,6 +21,9 @@ import { describeSpec } from "@/lib/spec-describe";
 import { parseSpec, type SearchSpec } from "@/lib/spec";
 import { specToSearchParams } from "@/lib/spec-url";
 import { matchAll } from "@/lib/matching";
+
+/** A price cut smaller than this (in pounds) isn't worth another email. */
+export const MIN_PRICE_DROP = 100;
 
 type SavedSearch = typeof t.savedSearches.$inferSelect;
 
@@ -60,6 +64,7 @@ export async function matchNewSavedSearch(db: DB, savedSearchId: number, now = n
       isNearMiss: !r.isFullMatch,
       missingOptions: r.missing.map((m) => m.label),
       notifiedAt: now,
+      notifiedPrice: r.price,
     }));
   if (rows.length) await db.insert(t.alertMatches).values(rows).onConflictDoNothing();
   return rows.length;
@@ -84,7 +89,22 @@ export async function matchListing(db: DB, listingId: number) {
       })
       .onConflictDoNothing()
       .returning({ id: t.alertMatches.id });
-    if (inserted.length) created.push({ savedSearchId: search.id, listingId });
+    // Already told about this car: only a worthwhile price drop makes it news again.
+    const reopened = inserted.length
+      ? []
+      : await db
+          .update(t.alertMatches)
+          .set({ notifiedAt: null, previousPrice: sql`${t.alertMatches.notifiedPrice}` })
+          .where(
+            and(
+              eq(t.alertMatches.savedSearchId, search.id),
+              eq(t.alertMatches.listingId, listingId),
+              isNotNull(t.alertMatches.notifiedAt),
+              gte(t.alertMatches.notifiedPrice, hit.card.price + MIN_PRICE_DROP),
+            ),
+          )
+          .returning({ id: t.alertMatches.id });
+    if (inserted.length || reopened.length) created.push({ savedSearchId: search.id, listingId });
   }
   return created;
 }
@@ -112,7 +132,13 @@ export const unsubscribeUrl = (savedSearchId: number) =>
 const carUrl = (listingId: number, query: string) =>
   `${config.appUrl}/cars/${listingId}?${query ? `${query}&` : ""}from=alert`;
 
-type PendingHit = { matchId: number; card: ListingCard; result: MatchResult };
+type PendingHit = {
+  matchId: number;
+  card: ListingCard;
+  result: MatchResult;
+  /** For a price drop: the price they were last told. */
+  previousPrice: number | null;
+};
 
 function carHtml(h: PendingHit, query: string) {
   const url = carUrl(h.card.listingId, query);
@@ -127,7 +153,7 @@ function carHtml(h: PendingHit, query: string) {
     .join(" &nbsp; ");
   return `<div style="border-top:1px solid #e2e3df;padding:12px 0">
 <a href="${url}" style="font-weight:bold;color:#0b4d3b;font-size:15px;text-decoration:none">${escapeHtml(h.card.title)}</a>
-<div style="font-size:15px;font-weight:bold">${formatPrice(h.card.price)}</div>
+<div style="font-size:15px;font-weight:bold">${formatPrice(h.card.price)}${h.previousPrice ? ` <span style="font-weight:normal;color:#065f46">price drop, was ${formatPrice(h.previousPrice)}</span>` : ""}</div>
 <div style="font-size:13px;color:#5f6670">${escapeHtml([h.card.paintName, formatMiles(h.card.mileage), `${h.card.dealerName}${h.card.dealerTown ? `, ${h.card.dealerTown}` : ""}`].filter(Boolean).join(" · "))}</div>
 ${h.result.isFullMatch ? "" : `<div style="font-size:12px;font-weight:bold;color:#991b1b;margin-top:4px">Near miss</div>`}
 <div style="font-size:12px;margin-top:4px">${chips}</div>
@@ -139,7 +165,7 @@ function carText(h: PendingHit, query: string) {
   const url = carUrl(h.card.listingId, query);
   const missing = h.result.missing.map((m) => m.label);
   return [
-    `${h.card.title} — ${formatPrice(h.card.price)}`,
+    `${h.card.title} — ${formatPrice(h.card.price)}${h.previousPrice ? ` (price drop, was ${formatPrice(h.previousPrice)})` : ""}`,
     [
       h.card.paintName,
       formatMiles(h.card.mileage),
@@ -170,7 +196,7 @@ async function pendingHits(db: DB, searches: SavedSearch[]) {
       ),
     );
   const out = new Map<number, PendingHit[]>();
-  const stale: number[] = [];
+  const stale: typeof pending = [];
   for (const search of searches) {
     const mine = pending.filter((p) => p.savedSearchId === search.id);
     if (!mine.length) continue;
@@ -184,8 +210,20 @@ async function pendingHits(db: DB, searches: SavedSearch[]) {
     for (const m of mine) {
       const r = byListing.get(m.listingId);
       // Sold/removed since, or no longer matching (e.g. price went up): don't email.
-      if (!r || !qualifies(search, r.result)) stale.push(m.id);
-      else hits.push({ matchId: m.id, card: r.card, result: r.result });
+      if (!r || !qualifies(search, r.result)) {
+        stale.push(m);
+        continue;
+      }
+      // Went back up before we could mention the drop: it's no longer a drop.
+      const stillDrop = m.previousPrice !== null && r.card.price < m.previousPrice;
+      if (m.previousPrice !== null && !stillDrop) stale.push(m);
+      else
+        hits.push({
+          matchId: m.id,
+          card: r.card,
+          result: r.result,
+          previousPrice: m.previousPrice,
+        });
     }
     hits.sort(
       (a, b) =>
@@ -194,11 +232,16 @@ async function pendingHits(db: DB, searches: SavedSearch[]) {
     );
     if (hits.length) out.set(search.id, hits);
   }
-  if (stale.length)
+  // Never emailed: forget it, so the car can alert properly if it qualifies again later.
+  const forget = stale.filter((m) => m.previousPrice === null).map((m) => m.id);
+  if (forget.length) await db.delete(t.alertMatches).where(inArray(t.alertMatches.id, forget));
+  // They already know this car: just drop the pending price-drop alert.
+  const settle = stale.filter((m) => m.previousPrice !== null).map((m) => m.id);
+  if (settle.length)
     await db
       .update(t.alertMatches)
-      .set({ notifiedAt: new Date() })
-      .where(inArray(t.alertMatches.id, stale));
+      .set({ notifiedAt: new Date(), previousPrice: null })
+      .where(inArray(t.alertMatches.id, settle));
   return out;
 }
 
@@ -207,11 +250,16 @@ async function emailFor(db: DB, search: SavedSearch, hits: PendingHit[]) {
   const spec = specOf(search);
   const query = specToSearchParams(spec).toString();
   const full = hits.filter((h) => h.result.isFullMatch).length;
+  const drops = hits.filter((h) => h.previousPrice).length;
   const subject =
     hits.length === 1
-      ? `${full ? "New match" : "Near miss"}: ${hits[0].card.title} — ${formatPrice(hits[0].card.price)}`
-      : `${hits.length} new cars for “${search.name}”`;
-  const intro = `<p style="font-size:14px">New ${hits.length === 1 ? "car" : "cars"} for your search <strong>${escapeHtml(search.name)}</strong>:<br><span style="color:#5f6670;font-size:12px">${escapeHtml(describeSpec(spec, catalog))}</span></p>`;
+      ? `${hits[0].previousPrice ? "Price drop" : full ? "New match" : "Near miss"}: ${hits[0].card.title} — ${formatPrice(hits[0].card.price)}`
+      : `${hits.length} ${drops === hits.length ? "price drops" : drops ? "new or reduced cars" : "new cars"} for “${search.name}”`;
+  const what =
+    drops === hits.length
+      ? `Price drop${hits.length === 1 ? "" : "s"}`
+      : `New ${drops ? "and reduced cars" : hits.length === 1 ? "car" : "cars"}`;
+  const intro = `<p style="font-size:14px">${what} for your search <strong>${escapeHtml(search.name)}</strong>:<br><span style="color:#5f6670;font-size:12px">${escapeHtml(describeSpec(spec, catalog))}</span></p>`;
   const html = layoutEmail(
     subject,
     intro +
@@ -220,7 +268,7 @@ async function emailFor(db: DB, search: SavedSearch, hits: PendingHit[]) {
     `<a href="${config.appUrl}/account">Manage your alerts</a> · <a href="${unsubscribeUrl(search.id)}">Stop alerts for this search</a>`,
   );
   const text = [
-    `New cars for your search "${search.name}"`,
+    `${what} for your search "${search.name}"`,
     "",
     ...hits.map((h) => carText(h, query) + "\n"),
     `Manage alerts: ${config.appUrl}/account`,
@@ -238,15 +286,11 @@ async function deliver(
   const email = await emailFor(db, search, hits);
   const res = await sendEmail(db, { to: search.email, ...email });
   if (res.ok) {
-    await db
-      .update(t.alertMatches)
-      .set({ notifiedAt: now })
-      .where(
-        inArray(
-          t.alertMatches.id,
-          hits.map((h) => h.matchId),
-        ),
-      );
+    for (const h of hits)
+      await db
+        .update(t.alertMatches)
+        .set({ notifiedAt: now, notifiedPrice: h.card.price, previousPrice: null })
+        .where(eq(t.alertMatches.id, h.matchId));
     await trackEvent(db, "alert_sent", {
       userId: search.userId,
       props: { savedSearchId: search.id, cars: hits.length },

@@ -17,7 +17,7 @@ import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import type { DB } from "@/db/client";
 import * as t from "@/db/schema";
 import { queueAiGapFilling } from "@/lib/ai/extract";
-import { queueDecode } from "@/lib/decode";
+import { needsDecode, queueDecode } from "@/lib/decode";
 import { extractOptionsFromText } from "@/lib/extract/text-options";
 import {
   composeTitle,
@@ -32,10 +32,11 @@ import {
 import { loadCatalogRows } from "@/lib/search";
 import {
   feedMappingSchema,
-  isSoldStatus,
   mapRecord,
   parseIntLoose,
+  parseMileage,
   parseMoney,
+  parseStatus,
   parseUkDate,
   splitList,
   type FeedMapping,
@@ -169,39 +170,26 @@ export async function importFeed(
     }));
 
     const seen = new Set<string>();
-    for (const rec of records) {
-      const car = validateCar(mapRecord(rec, mapping));
-      if (typeof car === "string") {
-        stats.invalid++;
-        if (errors.length < 50) errors.push(car);
-        continue;
-      }
-      if (seen.has(car.sourceRef)) {
-        stats.invalid++;
-        errors.push(`${car.sourceRef}: appears twice in the feed (second copy ignored)`);
-        continue;
-      }
-      seen.add(car.sourceRef);
-      stats.valid++;
+    const plates = new Map<string, string>();
+    const note = (problem: string) => {
+      if (errors.length < 50) errors.push(problem);
+    };
+    const importCar = async (car: ValidatedCar) => {
       const m = car.mapped;
       const make = canonicalMake(car.make);
       const year = parseIntLoose(m.year);
 
-      // Cars with no VIN or registration keep the vehicle already linked to their listing.
-      let knownVehicleId: number | null = null;
-      if (!car.vin && !car.vrm) {
-        const [prev] = await db
-          .select({ vehicleId: t.listings.vehicleId })
-          .from(t.listings)
-          .where(
-            and(
-              eq(t.listings.dealerId, dealerId),
-              eq(t.listings.source, "dealer_feed"),
-              eq(t.listings.sourceRef, car.sourceRef),
-            ),
-          );
-        knownVehicleId = prev?.vehicleId ?? null;
-      }
+      // The vehicle already linked to this stock ID, for cars with no VIN or a changed plate.
+      const [prev] = await db
+        .select({ vehicleId: t.listings.vehicleId })
+        .from(t.listings)
+        .where(
+          and(
+            eq(t.listings.dealerId, dealerId),
+            eq(t.listings.source, "dealer_feed"),
+            eq(t.listings.sourceRef, car.sourceRef),
+          ),
+        );
       const vehicleId = await upsertVehicle(
         db,
         {
@@ -218,7 +206,8 @@ export async function importFeed(
           firstRegistered: parseUkDate(m.firstRegistered),
           paintName: m.colour ?? null,
         },
-        knownVehicleId,
+        prev?.vehicleId,
+        car.title,
       );
 
       const { listingId, isNew } = await upsertListing(
@@ -228,7 +217,7 @@ export async function importFeed(
           source: "dealer_feed",
           sourceRef: car.sourceRef,
           price: car.price,
-          mileage: parseIntLoose(m.mileage),
+          mileage: parseMileage(m.mileage),
           vrm: car.vrm,
           vin: car.vin,
           url: m.url?.startsWith("http") ? m.url : null,
@@ -252,53 +241,82 @@ export async function importFeed(
       if (isNew) stats.created++;
       else stats.updated++;
 
-      if (isSoldStatus(m.status)) {
-        await setListingStatus(db, listingId, "sold", now);
-        stats.sold++;
-        continue;
+      const status = parseStatus(m.status);
+      if (status !== "live") {
+        await setListingStatus(db, listingId, status, now);
+        if (status === "sold") stats.sold++;
+        return;
       }
 
-      {
-        const [v] = await db.select().from(t.vehicles).where(eq(t.vehicles.id, vehicleId));
-        // Options the dealer mentions. Kept even after decoding (the build sheet wins in matching).
-        const text = [m.title, m.description, m.options].filter(Boolean).join("\n");
-        const found = extractOptionsFromText(text, catalog, {
-          make,
-          generation: v.generation,
-          modelYear: v.modelYear,
-        });
-        const before = await db
-          .select({ code: t.vehicleOptions.optionCode })
-          .from(t.vehicleOptions)
-          .where(
-            and(
-              eq(t.vehicleOptions.vehicleId, vehicleId),
-              eq(t.vehicleOptions.source, "listing_text"),
-            ),
-          );
-        await setVehicleOptions(
-          db,
-          vehicleId,
-          "listing_text",
-          found.map((o) => ({ ...o, source: "listing_text" as const })),
+      const [v] = await db.select().from(t.vehicles).where(eq(t.vehicles.id, vehicleId));
+      // Options the dealer mentions. Kept even after decoding (the build sheet wins in matching).
+      // The colour column counts too: "Black Sapphire" there is a paint option.
+      const text = [m.title, m.colour, m.description, m.options].filter(Boolean).join("\n");
+      const found = extractOptionsFromText(text, catalog, {
+        make,
+        generation: v.generation,
+        modelYear: v.modelYear,
+      });
+      const before = await db
+        .select({ code: t.vehicleOptions.optionCode })
+        .from(t.vehicleOptions)
+        .where(
+          and(
+            eq(t.vehicleOptions.vehicleId, vehicleId),
+            eq(t.vehicleOptions.source, "listing_text"),
+          ),
         );
-        const changed =
-          before
-            .map((b) => b.code)
-            .sort()
-            .join() !==
-          found
-            .map((f) => f.code)
-            .sort()
-            .join();
-        if (changed && !isNew) await rematchVehicle(db, vehicleId);
-        // With AI on: a closer read of the description, and photos when there's nothing to decode.
-        if (!v.decodedAt && (isNew || changed)) await queueAiGapFilling(db, listingId);
+      await setVehicleOptions(
+        db,
+        vehicleId,
+        "listing_text",
+        found.map((o) => ({ ...o, source: "listing_text" as const })),
+      );
+      const changed =
+        before
+          .map((b) => b.code)
+          .sort()
+          .join() !==
+        found
+          .map((f) => f.code)
+          .sort()
+          .join();
+      if (changed && !isNew) await rematchVehicle(db, vehicleId);
+      // With AI on: a closer read of the description, and photos when there's nothing to decode.
+      if (!v.decodedAt && (isNew || changed)) await queueAiGapFilling(db, listingId);
 
-        if ((v.vin || v.vrm) && !v.decodedAt && !(await hasPendingDecode(db, vehicleId))) {
-          await queueDecode(db, vehicleId);
-          stats.decodeQueued++;
-        }
+      if (needsDecode(v) && !(await hasPendingDecode(db, vehicleId))) {
+        await queueDecode(db, vehicleId);
+        stats.decodeQueued++;
+      }
+    };
+
+    for (const rec of records) {
+      const car = validateCar(mapRecord(rec, mapping));
+      if (typeof car === "string") {
+        stats.invalid++;
+        note(car);
+        continue;
+      }
+      if (seen.has(car.sourceRef)) {
+        stats.invalid++;
+        note(`${car.sourceRef}: appears twice in the feed (second copy ignored)`);
+        continue;
+      }
+      seen.add(car.sourceRef);
+      if (car.vrm) {
+        const other = plates.get(car.vrm);
+        if (other) note(`${car.sourceRef}: has the same registration as ${other} in this feed`);
+        plates.set(car.vrm, car.sourceRef);
+      }
+      // One bad car must never stop the rest of the feed.
+      try {
+        await importCar(car);
+        stats.valid++;
+      } catch (err) {
+        console.error(`Feed import: ${car.sourceRef} failed`, err);
+        stats.invalid++;
+        note(`${car.sourceRef}: couldn't be saved (the rest of the feed carried on)`);
       }
     }
 

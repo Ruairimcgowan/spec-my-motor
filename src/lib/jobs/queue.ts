@@ -8,6 +8,8 @@ import type { DB } from "@/db/client";
 import * as t from "@/db/schema";
 
 export const MAX_ATTEMPTS = 5;
+/** A job still "running" after this long was cut off (crash, restart, time limit): try it again. */
+export const STUCK_AFTER_MINUTES = 60;
 
 export type JobType =
   "match_listing" | "decode_vehicle" | "extract_listing_text" | "infer_from_photos";
@@ -27,9 +29,19 @@ export async function enqueue(
   return job.id;
 }
 
+async function releaseStuck(db: DB) {
+  await db.execute(sql`
+    update jobs set
+      status = (case when attempts >= ${MAX_ATTEMPTS} then 'failed' else 'pending' end)::job_status,
+      last_error = 'Stopped part-way (the worker was interrupted)',
+      updated_at = now()
+    where status = 'running'
+      and updated_at < now() - (${STUCK_AFTER_MINUTES} * interval '1 minute')`);
+}
+
 async function claim(db: DB, limit: number, now: Date): Promise<Job[]> {
   const rows = await db.execute(sql`
-    update jobs set status = 'running', attempts = attempts + 1, updated_at = ${now.toISOString()}::timestamptz
+    update jobs set status = 'running', attempts = attempts + 1, updated_at = now()
     where id in (
       select id from jobs
       where status = 'pending' and run_after <= ${now.toISOString()}::timestamptz
@@ -48,6 +60,7 @@ export async function runJobs(
   limit = 50,
   now = new Date(),
 ) {
+  await releaseStuck(db);
   const jobs = await claim(db, limit, now);
   let done = 0;
   let failed = 0;

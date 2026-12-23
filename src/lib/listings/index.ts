@@ -3,10 +3,11 @@
  * (seed, admin form, dealer feed, decoding) goes through here, so alert matching is always
  * triggered via the job queue.
  */
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, ne, sql, type SQL } from "drizzle-orm";
 import type { DB } from "@/db/client";
 import * as t from "@/db/schema";
 import { enqueue } from "@/lib/jobs";
+import { couldBeSameCar, identify } from "@/lib/models";
 
 export type VehicleInput = Partial<Omit<typeof t.vehicles.$inferInsert, "id" | "createdAt">> & {
   make: string;
@@ -63,30 +64,58 @@ export const normaliseVrm = (vrm: string) => vrm.toUpperCase().replace(/[^A-Z0-9
 export const normaliseVin = (vin: string) => vin.toUpperCase().replace(/[^A-Z0-9]/g, "");
 
 /**
- * Find the vehicle for a VIN/VRM, or create it. VIN wins over VRM when both are known.
- * `knownId` is used for cars with neither (the vehicle already linked to their listing).
+ * Find the vehicle for a car, or create it.
+ *
+ * - VIN first: it never changes.
+ * - Then registration, but only if the details agree. Plates move between cars (private plates
+ *   especially), so "same plate, different car" gets its own vehicle and takes over the plate.
+ * - Then `knownId`, the vehicle already linked to this listing.
+ *
+ * Once a car is decoded its build-sheet facts stay put: a seller's advert only fills gaps.
+ * `extraText` (e.g. the advert title) helps work out the generation ("G80 M3").
  */
-export async function upsertVehicle(db: DB, v: VehicleInput, knownId?: number | null) {
+export async function upsertVehicle(
+  db: DB,
+  v: VehicleInput,
+  knownId?: number | null,
+  extraText?: string,
+) {
   const vin = v.vin ? normaliseVin(v.vin) : null;
   const vrm = v.vrm ? normaliseVrm(v.vrm) : null;
-  let existing: { id: number } | undefined = knownId ? { id: knownId } : undefined;
-  if (!existing && vin)
-    [existing] = await db
-      .select({ id: t.vehicles.id })
-      .from(t.vehicles)
-      .where(eq(t.vehicles.vin, vin));
-  if (!existing && vrm)
-    [existing] = await db
-      .select({ id: t.vehicles.id })
-      .from(t.vehicles)
-      .where(eq(t.vehicles.vrm, vrm));
-  const values = { ...v, vin, vrm };
+  const values = { ...identify(v, extraText), vin, vrm };
+  const find = async (where: SQL) => (await db.select().from(t.vehicles).where(where))[0];
+  const agrees = (e: typeof t.vehicles.$inferSelect) =>
+    !(vin && e.vin && vin !== e.vin) && couldBeSameCar(e, values);
+
+  let existing = vin ? await find(eq(t.vehicles.vin, vin)) : undefined;
+  if (!existing && vrm) {
+    const byPlate = await find(eq(t.vehicles.vrm, vrm));
+    if (byPlate && agrees(byPlate)) existing = byPlate;
+  }
+  if (!existing && knownId) {
+    const linked = await find(eq(t.vehicles.id, knownId));
+    if (linked && agrees(linked)) existing = linked;
+  }
+
+  // The plate now belongs to this car: release it from any other.
+  if (vrm)
+    await db
+      .update(t.vehicles)
+      .set({ vrm: null })
+      .where(and(eq(t.vehicles.vrm, vrm), existing ? ne(t.vehicles.id, existing.id) : undefined));
+
   if (existing) {
-    // Don't overwrite decoded facts with blanks from a feed.
+    const current = existing as Record<string, unknown>;
     const patch = Object.fromEntries(
-      Object.entries(values).filter(([, val]) => val !== null && val !== undefined),
+      Object.entries(values).filter(
+        ([k, val]) =>
+          val !== null &&
+          val !== undefined &&
+          (k === "vrm" || !existing.decodedAt || current[k] === null),
+      ),
     );
-    await db.update(t.vehicles).set(patch).where(eq(t.vehicles.id, existing.id));
+    if (Object.keys(patch).length)
+      await db.update(t.vehicles).set(patch).where(eq(t.vehicles.id, existing.id));
     return existing.id;
   }
   const [row] = await db.insert(t.vehicles).values(values).returning({ id: t.vehicles.id });

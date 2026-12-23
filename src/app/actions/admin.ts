@@ -140,7 +140,10 @@ export async function addListingAction(formData: FormData) {
     back("/admin/cars", { error: message(err) });
   }
   back("/admin/cars", {
-    ok: `Car added (decode: ${note.replace("_", " ")}).`,
+    ok:
+      note === "mismatch"
+        ? "Car added, but the build sheet for that registration belongs to a different car, so it wasn't used. Add the VIN to look it up."
+        : `Car added (decode: ${note.replace("_", " ")}).`,
     id: String(listingId),
   });
 }
@@ -157,7 +160,9 @@ export async function decodeListingAction(formData: FormData) {
       ? `Spend cap reached (${outcome.cap}). Not decoded.`
       : outcome.status === "error"
         ? `Decode failed: ${outcome.error}`
-        : `Decode: ${outcome.status.replace("_", " ")}${outcome.status === "decoded" && outcome.cached ? " (from cache, no charge)" : ""}.`;
+        : outcome.status === "mismatch"
+          ? `Not applied: the build sheet for that registration is a ${outcome.found}, a different car. Private plates move, so try the VIN.`
+          : `Decode: ${outcome.status.replace("_", " ")}${outcome.status === "decoded" && outcome.cached ? " (from cache, no charge)" : ""}.`;
   revalidatePath("/admin/cars");
   back("/admin/cars", outcome.status === "error" ? { error: text } : { ok: text });
 }

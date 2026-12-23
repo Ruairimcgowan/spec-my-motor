@@ -15,6 +15,13 @@
       "when": 1796688750813,
       "tag": "0001_api_cost_decimal",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798034129938,
+      "tag": "0002_futuristic_sabretooth",
+      "breakpoints": true
     }
   ]
 }

@@ -4,11 +4,14 @@
  *
  * - For the demo cars (seed data) it returns each car's true factory build, so decoding a car
  *   that only had "mentioned by seller" options turns them into confirmed build-sheet facts.
- * - For any other VIN/registration it invents a plausible BMW G20/G80 or Audi B9 build,
- *   always the same one for the same VIN/registration (deterministic).
+ * - For any other VIN/registration it answers "no data". It must never make up a build for a real
+ *   car, because the site shows builds as confirmed facts.
+ * - Automated tests set DECODE_MOCK_INVENT=true to get a plausible made-up build instead, always
+ *   the same one for the same VIN/registration.
  * - VINs or registrations containing "NOTFOUND" return "no data", and "FAIL" throws, so the
  *   error paths can be tested.
  */
+import { config } from "@/lib/config";
 import { catalogSeed } from "@/seed/catalog";
 import { generateListings, randomBuild, rng, VARIANTS, type Build } from "@/seed/listings";
 import { normaliseVin, normaliseVrm } from "@/lib/listings";
@@ -72,7 +75,10 @@ function fromBuild(
 
 export class MockDecodeProvider implements DecodeProvider {
   readonly name = "mock";
-  constructor(readonly costPence = 0) {}
+  constructor(
+    readonly costPence = 0,
+    private readonly invent = config.decode.mockInvent,
+  ) {}
 
   async decode(req: DecodeRequest): Promise<DecodeResult | null> {
     const vin = req.vin ? normaliseVin(req.vin) : null;
@@ -102,7 +108,9 @@ export class MockDecodeProvider implements DecodeProvider {
       );
     }
 
-    // Anything else: a made-up but plausible build, stable for this VIN/registration.
+    if (!this.invent) return null;
+
+    // Tests only: a made-up but plausible build, stable for this VIN/registration.
     const r = rng(hash(key));
     let make = req.makeHint ?? null;
     if (vin?.startsWith("WBA") || vin?.startsWith("WBS")) make = "BMW";
@@ -115,6 +123,7 @@ export class MockDecodeProvider implements DecodeProvider {
     if (candidates.length === 0) return null; // a make the mock knows nothing about
     const variant = candidates[Math.floor(r() * candidates.length)];
     const b = randomBuild(r, variant);
+    if (req.yearHint) b.year = req.yearHint;
     return fromBuild(
       b,
       { vin, vrm },

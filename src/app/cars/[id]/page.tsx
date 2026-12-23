@@ -243,8 +243,12 @@ function BuildSheet({
       {hasBuildSheet ? (
         <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">
           ✓ Factory build sheet decoded
-          {provider === "seed" ? " (demo data)" : provider ? ` via ${provider}` : ""}. Options
-          without a label below are confirmed by the manufacturer&apos;s build data.
+          {provider === "seed" || provider === "mock"
+            ? " (demo data)"
+            : provider
+              ? ` via ${provider}`
+              : ""}
+          . Options without a label below are confirmed by the manufacturer&apos;s build data.
         </p>
       ) : (
         <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">

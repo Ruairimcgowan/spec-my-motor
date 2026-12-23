@@ -39,6 +39,13 @@ async function save(spec: SearchSpecInput, extra: { alertFrequency?: "instant" |
   return s;
 }
 
+/** Tomorrow at this hour (UTC), so jobs queued "now" are always due. */
+function at(hour: number) {
+  const d = new Date(Date.now() + 86400_000);
+  d.setUTCHours(hour, 0, 0, 0);
+  return d;
+}
+
 let refN = 0;
 async function addCar(opts: { paint: string; codes: string[]; price?: number; title?: string }) {
   const vehicleId = await upsertVehicle(db, {
@@ -138,9 +145,9 @@ describe("alerts", () => {
   it("doesn't email about a car that sold before the alert went out", async () => {
     await save(spec, { alertFrequency: "daily" });
     const { listingId } = await addCar({ paint: "C4G", codes: ["48C", "610"] });
-    await runWorkerTick(db, new Date("2026-12-08T03:00:00Z")); // before digest hour: queued only
+    await runWorkerTick(db, at(3)); // before digest hour: queued only
     await setListingStatus(db, listingId, "sold");
-    await runWorkerTick(db, new Date("2026-12-08T09:00:00Z"));
+    await runWorkerTick(db, at(9));
     expect(await outbox()).toHaveLength(0);
   });
 
@@ -148,9 +155,9 @@ describe("alerts", () => {
     await save(spec, { alertFrequency: "daily" });
     await addCar({ paint: "C4G", codes: ["48C", "610"] });
     await addCar({ paint: "C4G", codes: ["48C", "610", "688"] });
-    await runWorkerTick(db, new Date("2026-12-08T03:00:00Z"));
+    await runWorkerTick(db, at(3));
     expect(await outbox()).toHaveLength(0);
-    const r = await runWorkerTick(db, new Date("2026-12-08T09:00:00Z"));
+    const r = await runWorkerTick(db, at(9));
     expect(r.digestEmails).toBe(1);
     const [email] = await outbox();
     expect(email.subject).toBe("2 new cars for “Green M3 with buckets”");

@@ -74,7 +74,7 @@ and alerts appear at `/admin/outbox` (and the sign-in page shows the link direct
 
 | Service                    | Setting                                      | Default                              | Guard rails                                                           |
 | -------------------------- | -------------------------------------------- | ------------------------------------ | --------------------------------------------------------------------- |
-| Option decoding (One Auto) | `DECODE_PROVIDER=oneauto`, `ONEAUTO_API_KEY` | `mock` (free, uses demo data)        | Cached forever, brand filter, daily + monthly caps                    |
+| Option decoding (One Auto) | `DECODE_PROVIDER=oneauto`, `ONEAUTO_API_KEY` | `mock` (free, uses demo data)        | Cached, brand filter, daily + monthly caps                            |
 | Email (Resend)             | `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`    | `outbox` (stored, viewable in admin) | —                                                                     |
 | AI (Anthropic Claude)      | `AI_ENABLED=true`, `ANTHROPIC_API_KEY`       | off                                  | Cache, daily spend cap `AI_DAILY_CAP_PENCE`, per-user assistant limit |
 

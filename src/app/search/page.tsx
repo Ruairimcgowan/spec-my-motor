@@ -52,6 +52,22 @@ async function SearchBody({
     spec.make && !listedMakes.some((m) => m.toLowerCase() === spec.make!.toLowerCase())
       ? spec.make
       : null;
+  // The same for a model of a make we do list ("BMW M4").
+  const unlistedModels = unlistedMake
+    ? []
+    : (spec.models ?? []).filter(
+        (name) =>
+          !models.some(
+            (m) =>
+              m.model.toLowerCase() === name.toLowerCase() &&
+              (!spec.make || m.make.toLowerCase() === spec.make.toLowerCase()),
+          ),
+      );
+  const unlisted = unlistedMake
+    ? [unlistedMake, spec.models?.length === 1 ? spec.models[0] : ""].join(" ").trim()
+    : unlistedModels.length
+      ? [spec.make, unlistedModels.join(" or ")].filter(Boolean).join(" ")
+      : null;
 
   const list = (hits: SearchHit[]) =>
     hits.map((h) => (
@@ -106,13 +122,12 @@ async function SearchBody({
               )}
             </div>
           )}
-          {unlistedMake && (
+          {unlisted && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
-              <p className="font-semibold">We don&apos;t have any {unlistedMake} cars yet.</p>
+              <p className="font-semibold">We don&apos;t have any {unlisted} cars yet.</p>
               <p className="mt-1">
-                We&apos;re starting with {listedMakes.join(" and ")}. Save this search and
-                we&apos;ll email you if a matching {unlistedMake} is listed — or use the Auto Trader
-                and UsedCarsNI links at the bottom of this page to look there now.
+                Save this search and we&apos;ll email you if a matching one is listed — or use the
+                Auto Trader and UsedCarsNI links at the bottom of this page to look there now.
               </p>
             </div>
           )}

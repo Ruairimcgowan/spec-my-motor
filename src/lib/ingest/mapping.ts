@@ -92,6 +92,11 @@ export function mapRecord(rec: RawRecord, mapping: FeedMapping): MappedCar {
     if (value !== undefined && value !== "") out[f] = value;
   }
   if (!out.make && mapping.defaultMake) out.make = mapping.defaultMake;
+  // A yes/no column called "sold" means something different from "availability: yes".
+  if (out.status && /^(true|yes|y|1)$/i.test(out.status.trim())) {
+    const column = mapping.fields.status ?? ALIASES.status.find((a) => byNorm.get(norm(a)));
+    if (column && /sold/i.test(column)) out.status = "sold";
+  }
   return out;
 }
 
@@ -117,6 +122,19 @@ export function parseIntLoose(v: string | undefined): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/** Miles from "45,000", "45k", "45.5k miles" or "30,000 km" (converted). */
+export function parseMileage(v: string | undefined): number | null {
+  const m = v
+    ?.toLowerCase()
+    .match(/(\d[\d,\s]*(?:\.\d+)?)\s*(k(?!m)|thousand)?\s*(km|kms|kilomet)?/);
+  if (!m) return null;
+  let n = Number.parseFloat(m[1].replace(/[,\s]/g, ""));
+  if (!Number.isFinite(n)) return null;
+  if (m[2]) n *= 1000;
+  if (m[3]) n *= 0.621371;
+  return Math.round(n);
+}
+
 /** Accepts 2021-03-01, 01/03/2021 (UK order) or just a year. Returns YYYY-MM-DD or null. */
 export function parseUkDate(v: string | undefined): string | null {
   if (!v) return null;
@@ -128,8 +146,15 @@ export function parseUkDate(v: string | undefined): string | null {
   return null;
 }
 
-/** Feed status values that mean the car is no longer for sale. */
-export function isSoldStatus(v: string | undefined) {
-  if (!v) return false;
-  return /^(sold|true|yes|1)$/i.test(v.trim());
+/**
+ * What a feed's status means. "Sold STC" is sold. "Reserved", "under offer" and "deposit taken"
+ * take the car off the site, and it comes back by itself if the feed later shows it as available.
+ */
+export function parseStatus(v: string | undefined): "live" | "sold" | "removed" {
+  const s = (v ?? "").trim().toLowerCase();
+  if (/\b(not|un)[\s-]?(sold|reserved)\b/.test(s)) return "live";
+  if (/\bsold\b/.test(s)) return "sold";
+  if (/\b(reserved|under offer|deposit|on hold|unavailable|not available)\b/.test(s))
+    return "removed";
+  return "live";
 }

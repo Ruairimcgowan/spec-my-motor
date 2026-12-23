@@ -120,8 +120,22 @@ function phrasesFor(entry: CatalogEntryLite): string[] {
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Words just before a phrase that mean the car *doesn't* have it. */
-const NEGATION = /\b(no|not|without|lacks|missing|except|non)\b[\w\s-]{0,12}$/i;
+/**
+ * Words around a phrase that mean the car *doesn't* have it. The negative must apply to the option
+ * itself: "no sunroof", "doesn't have a sunroof", "no sunroof or HUD" — but not "non smoker heated
+ * seats" or "not many miles, HUD".
+ */
+const FILLER = String.raw`(?:\s+(?:a|an|any|the|have|has|having|come|comes|fitted|equipped|with|include|includes|factory|optional|original|front|rear|electric))*`;
+const NEGATIVE = String.raw`\b(?:no|not|without|lacks|lacking|missing|except|doesn't|does\s+not|hasn't)`;
+const NEGATED_BEFORE = new RegExp(
+  `${NEGATIVE}${FILLER}\\s*$|${NEGATIVE}\\s[\\w -]{1,40}\\s(?:or|nor)${FILLER}\\s*$`,
+);
+/** "could be fitted with …", "option to add …": it isn't on the car now. */
+const HYPOTHETICAL_BEFORE =
+  /\b(?:(?:can|could|may|would)\s+(?:be\s+)?(?:have|add|added|fit|fitted|upgraded|retrofitted|specced)|option\s+to\s+(?:add|fit)|available\s+with)(?:\s+(?:a|an|the|with|to))*\s*$/;
+/** "sunroof delete", "HUD available on request", "tow bar not fitted". */
+const ABSENT_AFTER =
+  /^[ \t]*(?:is\s+|are\s+)?(?:delete[d]?\b|not\s+(?:fitted|included|present|on\s+this)|available(?:\s+(?:on\s+request|as\s+an|at\s+extra|for\s+an|to\s+order)|\s*(?:[.,;)\n]|$))|can\s+be\s+(?:added|fitted|retrofitted)|optional\b|at\s+extra\s+cost|extra\s+cost)/;
 
 /**
  * Find catalogue options mentioned in `text`. Longest phrases win (so "adaptive cruise control"
@@ -165,7 +179,10 @@ export function extractOptionsFromText(
       const end = start + m[0].length;
       if (taken.slice(start, end).some(Boolean)) continue;
       for (let i = start; i < end; i++) taken[i] = true;
-      if (NEGATION.test(lower.slice(Math.max(0, start - 20), start))) continue;
+      const before = lower.slice(Math.max(0, start - 60), start);
+      const after = lower.slice(end, end + 40);
+      if (NEGATED_BEFORE.test(before) || HYPOTHETICAL_BEFORE.test(before)) continue;
+      if (ABSENT_AFTER.test(after)) continue;
       if (!found.has(code))
         found.set(code, {
           code,

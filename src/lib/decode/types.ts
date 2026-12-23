@@ -9,8 +9,10 @@ export type DecodeRequest = {
   vrm?: string | null;
   /** The make we expect (from the dealer feed). Used for the brand filter before paying. */
   makeHint?: string | null;
-  /** The model we expect. Only the mock uses it (to invent a build of the right model). */
+  /** The model we expect. */
   modelHint?: string | null;
+  /** The year we expect. With make and model, it catches a plate that has moved to another car. */
+  yearHint?: number | null;
 };
 
 export type DecodedOption = { code: string; name?: string };
@@ -50,6 +52,8 @@ export interface DecodeProvider {
 export type DecodeOutcome =
   | { status: "decoded"; result: DecodeResult; cached: boolean; provider: string }
   | { status: "not_found"; provider: string }
+  /** We got a build, but for a different car (usually a private plate that has moved). */
+  | { status: "mismatch"; found: string; provider: string }
   | { status: "skipped_brand"; make: string }
   | { status: "cap_reached"; cap: "daily" | "monthly"; spentPence: number; capPence: number }
   | { status: "no_identifier" }

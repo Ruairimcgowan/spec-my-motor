@@ -8,6 +8,7 @@
 import { extractOptionsFromText } from "@/lib/extract/text-options";
 import type { CatalogOption } from "@/lib/matching";
 import { NI_TOWNS } from "@/lib/matching/geo";
+import { modelsIn } from "@/lib/models";
 import { searchSpecSchema, type SearchSpec } from "@/lib/spec";
 
 export type ParsedQuery = {
@@ -279,6 +280,23 @@ export function parseQueryRules(
       if (spec.make === mi.make) push("models", mi.model);
     }
   }
+  // Models we don't have an option list for ("M4", "Taycan") are kept too. Dropping them would
+  // quietly show every other car of that make instead.
+  let otherModel: string | undefined;
+  for (const m of modelsIn(text, (spec.make as string | undefined) ?? otherMake)) {
+    if (!spans.free(m.index, m.index + m.length)) continue;
+    const listed = MAKES.some(([, name]) => name === m.make);
+    if (!listed && spec.make) continue;
+    if (listed ? spec.make && spec.make !== m.make : otherMake && otherMake !== m.make) continue;
+    spans.take(m.index, m.index + m.length);
+    if (listed) {
+      spec.make = m.make;
+      push("models", m.model);
+    } else {
+      otherMake = m.make;
+      otherModel ??= m.model;
+    }
+  }
   for (const [re, bodies] of BODIES)
     for (const _ of spans.matches(text, re)) push("bodies", ...bodies);
   for (const [re, fuel] of FUELS) for (const _ of spans.matches(text, re)) push("fuels", fuel);
@@ -356,7 +374,10 @@ export function parseQueryRules(
   if ((spec.mustHave as string[] | undefined)?.length || spec.allOptions) spec.maxMissing = 1;
   // Searching for the make we don't list finds nothing today, honestly, and a saved search
   // alerts the buyer if one is ever listed.
-  if (otherMake) spec.make = otherMake;
+  if (otherMake) {
+    spec.make = otherMake;
+    if (otherModel) spec.models = [otherModel];
+  }
 
   // --- What we didn't understand: items in a "with …" list that matched nothing -------------
   const unmatched: string[] = [];

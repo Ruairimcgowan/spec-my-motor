@@ -1,6 +1,14 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { feedMappingSchema, mapRecord, parseMoney, parseUkDate, splitList } from "./mapping";
+import {
+  feedMappingSchema,
+  mapRecord,
+  parseMileage,
+  parseMoney,
+  parseStatus,
+  parseUkDate,
+  splitList,
+} from "./mapping";
 import { parseCsv, parseJson, parseXml, sniffFeedType } from "./parse";
 
 const sample = (f: string) => readFileSync(`samples/feeds/${f}`, "utf8");
@@ -69,6 +77,27 @@ describe("feed parsing", () => {
     expect(parseUkDate("01/03/2021")).toBe("2021-03-01");
     expect(parseUkDate("2021-3-1")).toBe("2021-03-01");
     expect(parseUkDate("March")).toBeNull();
+  });
+
+  it("parses mileage however it's written", () => {
+    expect(parseMileage("45,000 miles")).toBe(45000);
+    expect(parseMileage("45k")).toBe(45000);
+    expect(parseMileage("45.5k miles")).toBe(45500);
+    expect(parseMileage("30,000 km")).toBe(18641);
+    expect(parseMileage("0")).toBe(0);
+    expect(parseMileage("n/a")).toBeNull();
+  });
+
+  it("understands sold and reserved", () => {
+    const status = (rec: Record<string, string>) => parseStatus(mapRecord(rec, defaults).status);
+    expect(status({ Status: "Sold STC" })).toBe("sold");
+    expect(status({ Sold: "Yes" })).toBe("sold");
+    expect(status({ Sold: "No" })).toBe("live");
+    expect(status({ Availability: "Yes" })).toBe("live");
+    expect(status({ Status: "Reserved" })).toBe("removed");
+    expect(status({ Status: "Under Offer" })).toBe("removed");
+    expect(status({ Status: "Unsold" })).toBe("live");
+    expect(status({ Status: "In stock" })).toBe("live");
   });
 
   it("sniffs the feed type", () => {

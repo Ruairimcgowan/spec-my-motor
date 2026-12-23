@@ -1,7 +1,8 @@
 /**
  * Decoding a car's factory build, safely:
  *
- *   1. Cache: a VIN/registration is only ever paid for once (decode_cache, kept forever).
+ *   1. Cache: a car is only paid for once (decode_cache). The exception is a registration whose
+ *      stored build is clearly another car: plates move, so after 30 days it's looked up again.
  *   2. Brand filter: only brands listed in DECODE_BRANDS are sent to the paid provider.
  *   3. Spend caps: daily and monthly caps (DECODE_DAILY_CAP_PENCE / DECODE_MONTHLY_CAP_PENCE)
  *      are checked against api_usage before every paid call.
@@ -16,6 +17,7 @@ import * as t from "@/db/schema";
 import { config } from "@/lib/config";
 import { enqueue } from "@/lib/jobs";
 import { normaliseVin, normaliseVrm, rematchVehicle, setVehicleOptions } from "@/lib/listings";
+import { couldBeSameCar, identify } from "@/lib/models";
 import { MockDecodeProvider } from "./mock";
 import { OneAutoDecodeProvider } from "./oneauto";
 import type { DecodeOutcome, DecodeProvider, DecodeRequest, DecodeResult } from "./types";
@@ -28,14 +30,37 @@ export { mapOneAutoResponse, OneAutoDecodeProvider } from "./oneauto";
 export function getDecodeProvider(): DecodeProvider {
   if (config.decode.provider === "oneauto")
     return new OneAutoDecodeProvider(config.decode.oneAutoApiKey, config.decode.costPence);
-  // The mock simulates the configured cost so the spend caps behave the same in development.
-  return new MockDecodeProvider(config.decode.costPence);
+  // Free, except in tests, where it simulates the configured cost to exercise the spend caps.
+  return new MockDecodeProvider(config.decode.mockInvent ? config.decode.costPence : 0);
 }
 
 function lookupKey(req: DecodeRequest) {
   if (req.vin && normaliseVin(req.vin).length === 17) return `vin:${normaliseVin(req.vin)}`;
   if (req.vrm && normaliseVrm(req.vrm)) return `vrm:${normaliseVrm(req.vrm)}`;
   return null;
+}
+
+/** How long we trust a stored build for a plate before checking whether the plate has moved. */
+const PLATE_RECHECK_DAYS = 30;
+
+const agrees = (req: DecodeRequest, r: DecodeResult) =>
+  couldBeSameCar({ make: req.makeHint, model: req.modelHint, modelYear: req.yearHint }, r);
+const describeBuild = (r: DecodeResult) =>
+  [r.modelYear, r.make, r.variant ?? r.model].filter(Boolean).join(" ");
+
+/**
+ * Should we look this car up? Yes if it has never been decoded, or if its build came from the
+ * mock and a real provider is now switched on.
+ */
+export function needsDecode(v: {
+  vin: string | null;
+  vrm: string | null;
+  decodedAt: Date | null;
+  decodeProvider: string | null;
+}) {
+  if (!v.vin && !v.vrm) return false;
+  if (!v.decodedAt) return true;
+  return v.decodeProvider === "mock" && config.decode.provider !== "mock";
 }
 
 const startOfUtcDay = (d: Date) =>
@@ -88,9 +113,13 @@ export async function decode(
   if (cached) {
     const response = cached.response as DecodeResult | { notFound: true };
     const result = "notFound" in response ? null : response;
-    return result
-      ? { status: "decoded", result, cached: true, provider: provider.name }
-      : { status: "not_found", provider: provider.name };
+    if (!result) return { status: "not_found", provider: provider.name };
+    if (agrees(req, result))
+      return { status: "decoded", result, cached: true, provider: provider.name };
+    const age = now.getTime() - cached.createdAt.getTime();
+    if (key.startsWith("vin:") || age < PLATE_RECHECK_DAYS * 86400_000)
+      return { status: "mismatch", found: describeBuild(result), provider: provider.name };
+    // Otherwise the plate has probably moved since: fall through and look it up again.
   }
 
   if (req.makeHint && !config.decode.brands.includes(req.makeHint.toLowerCase()))
@@ -118,6 +147,7 @@ export async function decode(
       vrm: req.vrm ? normaliseVrm(req.vrm) : null,
       makeHint: req.makeHint,
       modelHint: req.modelHint,
+      yearHint: req.yearHint,
     });
     // Providers charge for "no data" answers too, so both are recorded at full cost and cached.
     await db.insert(t.apiUsage).values({
@@ -129,10 +159,14 @@ export async function decode(
       meta: { found: !!result },
       createdAt: now,
     });
+    const response = result ?? { notFound: true };
     await db
       .insert(t.decodeCache)
-      .values({ provider: provider.name, lookupKey: key, response: result ?? { notFound: true } })
-      .onConflictDoNothing();
+      .values({ provider: provider.name, lookupKey: key, response, createdAt: now })
+      .onConflictDoUpdate({
+        target: [t.decodeCache.provider, t.decodeCache.lookupKey],
+        set: { response, createdAt: now },
+      });
     // Cache under the other identifier too, so a later lookup by VRM finds a VIN-decoded car.
     if (result?.vin && result?.vrm) {
       const other = key.startsWith("vin:")
@@ -143,9 +177,10 @@ export async function decode(
         .values({ provider: provider.name, lookupKey: other, response: result })
         .onConflictDoNothing();
     }
-    return result
-      ? { status: "decoded", result, cached: false, provider: provider.name }
-      : { status: "not_found", provider: provider.name };
+    if (!result) return { status: "not_found", provider: provider.name };
+    if (!agrees(req, result))
+      return { status: "mismatch", found: describeBuild(result), provider: provider.name };
+    return { status: "decoded", result, cached: false, provider: provider.name };
   } catch (err) {
     await db.insert(t.apiUsage).values({
       provider: provider.name,
@@ -171,14 +206,15 @@ export async function applyDecode(
   provider: string,
   now = new Date(),
 ) {
+  const named = identify(result);
   const patch = Object.fromEntries(
     Object.entries({
       make: result.make,
-      model: result.model,
-      generation: result.generation,
-      body: result.body,
+      model: named.model,
+      generation: named.generation,
+      body: named.body,
       trim: result.trim,
-      variant: result.variant,
+      variant: named.variant,
       engine: result.engine,
       fuel: result.fuel,
       powerPs: result.powerPs,
@@ -238,7 +274,7 @@ export async function decodeAndApply(
   if (!v) return { status: "no_identifier" };
   const outcome = await decode(
     db,
-    { vin: v.vin, vrm: v.vrm, makeHint: v.make, modelHint: v.model },
+    { vin: v.vin, vrm: v.vrm, makeHint: v.make, modelHint: v.model, yearHint: v.modelYear },
     opts,
   );
   if (outcome.status === "decoded")

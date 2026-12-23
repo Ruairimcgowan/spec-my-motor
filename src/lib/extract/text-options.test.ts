@@ -46,6 +46,22 @@ describe("extractOptionsFromText", () => {
     expect(codes("Supplied without carbon buckets", m3)).toEqual([]);
   });
 
+  it.each([
+    ["Non smoker heated seats", ["494"]],
+    ["Not many miles, HUD", ["610"]],
+    ["Not many miles HUD", ["610"]],
+    ["No sunroof or HUD. Heated seats.", ["494"]],
+    ["Doesn't have a sunroof", []],
+    ["HUD available on request", []],
+    ["Sunroof delete", []],
+    ["Could be fitted with carbon buckets", []],
+    ["Heated seats, available now", ["494"]],
+    ["Heated seats available to view today", ["494"]],
+    ["No accidents. HUD", ["610"]],
+  ])("reads %j the way a person would", (text, want) => {
+    expect(codes(text, m3)).toEqual(want);
+  });
+
   it("respects the make and generation", () => {
     // Audi words in a BMW advert aren't Audi codes; bucket seats only exist on the G80.
     expect(codes("Virtual cockpit, bucket seats", { make: "BMW", generation: "G20" })).toEqual([]);

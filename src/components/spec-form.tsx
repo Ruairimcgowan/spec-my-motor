@@ -62,8 +62,12 @@ export function SpecForm({
       if (m.generation) e.gens.add(m.generation);
       seen.set(k, e);
     }
+    // Likewise a model we have none of ("M4"), so re-running the search doesn't widen it.
+    for (const model of initial.models ?? [])
+      if (initial.make && initial.make === make && !seen.has(`${make}|${model}`))
+        seen.set(`${make}|${model}`, { make, model, generation: null, count: 0, gens: new Set() });
     return [...seen.values()];
-  }, [models, make]);
+  }, [models, make, initial.make, initial.models]);
 
   // Generations in play, used to show only options that exist on those cars.
   const generations = useMemo(() => {

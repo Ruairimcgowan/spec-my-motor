@@ -49,6 +49,10 @@ export const config = {
     get provider() {
       return (process.env.DECODE_PROVIDER ?? "mock") as "mock" | "oneauto";
     },
+    /** Tests only: let the mock make up builds for cars it doesn't know. */
+    get mockInvent() {
+      return bool(process.env.DECODE_MOCK_INVENT, false);
+    },
     get oneAutoApiKey() {
       return process.env.ONEAUTO_API_KEY ?? "";
     },

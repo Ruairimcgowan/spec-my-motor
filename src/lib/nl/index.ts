@@ -13,6 +13,7 @@ import { runStructured } from "@/lib/ai";
 import { config } from "@/lib/config";
 import { FEATURE_LABELS, type CatalogOption } from "@/lib/matching";
 import { NI_TOWNS } from "@/lib/matching/geo";
+import { modelsIn } from "@/lib/models";
 import { loadCatalogRows, loadModelFacets } from "@/lib/search";
 import { searchSpecSchema } from "@/lib/spec";
 import { cleanSpec, otherMakeIn, parseQueryRules, type ModelInfo, type ParsedQuery } from "./rules";
@@ -184,7 +185,20 @@ export async function parseQuery(db: DB, text: string): Promise<ParsedQuery> {
       },
       { cacheInput: { input: input.toLowerCase(), catalog: catalog.length }, ref: input },
     );
-    if (ai) return aiQueryToSpec(ai.output, catalog, models);
+    if (ai) {
+      const parsed = aiQueryToSpec(ai.output, catalog, models);
+      // A model outside the lists we gave the AI ("M4") must not widen into "any BMW".
+      if (!parsed.spec.models?.length) {
+        const named = modelsIn(input, parsed.spec.make);
+        const make = parsed.spec.make ?? named[0]?.make;
+        const found = [...new Set(named.filter((m) => m.make === make).map((m) => m.model))];
+        if (found.length) {
+          parsed.spec.make = make;
+          parsed.spec.models = found;
+        }
+      }
+      return parsed;
+    }
   }
   return parseQueryRules(input, { catalog, models });
 }

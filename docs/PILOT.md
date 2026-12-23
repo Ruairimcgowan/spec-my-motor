@@ -29,7 +29,8 @@ you and 3–5 dealers. Plan section 8, Phase 5.
 5. Sign in at `/login` with your admin email and open `/admin`. The dashboard should show the
    demo cars, no failed jobs and no spend.
 
-Keep `DECODE_PROVIDER=mock` and `AI_ENABLED=false` until step 3 below.
+Keep `DECODE_PROVIDER=mock` and `AI_ENABLED=false` until step 3 below. Until then real cars have no
+build sheet: their options come from the dealer's text and are labelled "mentioned by seller".
 
 ## 2. Onboard a dealer (about 15 minutes each)
 
@@ -49,7 +50,8 @@ Keep `DECODE_PROVIDER=mock` and `AI_ENABLED=false` until step 3 below.
    - **Registrations:** add cars one at a time at `/admin/cars`.
 4. **Check the import** at `/admin/feeds` (rows imported or rejected, and why). If columns weren't
    recognised, set a field mapping on the dealer's page. `samples/feeds/` shows the formats.
-5. **Open a few of their cars on the site** and check that the Build sheet tab looks right.
+5. **Open a few of their cars on the site** and check the options found in the dealer's text look
+   right.
 
 ## 3. Switch on the paid parts (when the above works)
 
