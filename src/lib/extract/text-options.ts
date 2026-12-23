@@ -20,6 +20,17 @@ export type TextOption = { code: string; confidence: number; evidence: string };
 
 export const LISTING_TEXT_CONFIDENCE = 0.7;
 
+/** "Premium sound system" names the upgrade on any brand, so it maps to each brand's own. */
+const PREMIUM_AUDIO = [
+  "premium sound system",
+  "premium sound",
+  "premium audio",
+  "upgraded sound system",
+  "upgraded stereo",
+  "high-end sound",
+  "high end sound",
+];
+
 /** Extra ways dealers write each option, keyed "Make:CODE". Lower-case. */
 const ALIASES: Record<string, string[]> = {
   // BMW
@@ -37,7 +48,7 @@ const ALIASES: Record<string, string[]> = {
   "BMW:6NW": ["wireless charging", "wireless charger", "wireless phone charging"],
   "BMW:6WD": ["wifi hotspot", "wi-fi hotspot"],
   "BMW:6U8": ["gesture control"],
-  "BMW:688": ["harman kardon", "harman/kardon", "harman-kardon"],
+  "BMW:688": ["harman kardon", "harman/kardon", "harman-kardon", ...PREMIUM_AUDIO],
   "BMW:3AG": ["reversing camera", "rear camera", "rear view camera", "reverse camera"],
   "BMW:5DN": ["parking assistant plus", "surround view", "360 camera", "360 degree camera"],
   "BMW:5AS": ["driving assistant"],
@@ -64,7 +75,7 @@ const ALIASES: Record<string, string[]> = {
   // Audi
   "Audi:9S8": ["virtual cockpit"],
   "Audi:KS1": ["head-up display", "head up display", "hud"],
-  "Audi:9VS": ["bang & olufsen", "bang and olufsen", "b&o sound", "b&o"],
+  "Audi:9VS": ["bang & olufsen", "bang and olufsen", "b&o sound", "b&o", ...PREMIUM_AUDIO],
   "Audi:KA2": ["rear view camera", "reversing camera", "rear camera", "reverse camera"],
   "Audi:7X2": ["parking system plus", "front and rear parking sensors", "front & rear sensors"],
   "Audi:8T5": ["adaptive cruise control", "adaptive cruise"],
@@ -76,6 +87,81 @@ const ALIASES: Record<string, string[]> = {
   "Audi:WB3": ["comfort and sound pack", "comfort & sound pack"],
   "Audi:WB4": ["technology pack", "tech pack"],
   "Audi:WB7": ["light and vision pack", "light & vision pack"],
+  // Porsche
+  "Porsche:9VJ": [
+    "burmester",
+    "burmester audio",
+    "burmester sound",
+    "burmester sound system",
+    ...PREMIUM_AUDIO,
+  ],
+  "Porsche:JH1": [
+    "passenger display",
+    "passenger screen",
+    "passenger touchscreen",
+    "front passenger display",
+  ],
+  "Porsche:KS1": ["head-up display", "head up display", "hud"],
+  "Porsche:8LH": ["sport chrono", "sports chrono", "sport chrono package", "sport chrono pack"],
+  "Porsche:0N5": [
+    "rear axle steering",
+    "rear-axle steering",
+    "rear wheel steering",
+    "four wheel steering",
+    "4 wheel steering",
+  ],
+  "Porsche:9R1": ["night vision", "night vision assist"],
+  "Porsche:1BK": ["air suspension", "adaptive air suspension", "adaptive suspension"],
+  "Porsche:3FG": ["panoramic roof", "panoramic glass roof", "glass roof", "pano roof"],
+  "Porsche:4D3": ["ventilated seats", "cooled seats", "seat ventilation"],
+  "Porsche:4A4": ["heated seats", "heated front seats", "heated rear seats"],
+  // Mercedes-Benz
+  "Mercedes-Benz:810": [
+    "burmester",
+    "burmester audio",
+    "burmester sound",
+    "burmester sound system",
+    ...PREMIUM_AUDIO,
+  ],
+  "Mercedes-Benz:413": [
+    "panoramic roof",
+    "panoramic sunroof",
+    "panoramic glass roof",
+    "pano roof",
+    "pan roof",
+    "sunroof",
+  ],
+  "Mercedes-Benz:889": ["keyless go", "keyless-go", "keyless entry", "keyless"],
+  "Mercedes-Benz:873": ["heated seats", "heated front seats", "seat heating"],
+  "Mercedes-Benz:218": ["reversing camera", "rear camera", "rear view camera", "reverse camera"],
+  "Mercedes-Benz:235": [
+    "active parking assist",
+    "active park assist",
+    "park assist",
+    "parking assistant",
+    "self parking",
+  ],
+  "Mercedes-Benz:241": ["memory seats", "electric memory seats", "electric seats with memory"],
+  "Mercedes-Benz:877": ["ambient lighting", "ambient lights"],
+  "Mercedes-Benz:531": [
+    "comand",
+    "comand online",
+    "comand navigation",
+    "sat nav",
+    "satnav",
+    "navigation",
+  ],
+  "Mercedes-Benz:631": ["led headlights", "led lights"],
+  "Mercedes-Benz:772": ["amg bodystyling", "amg body styling", "amg bodykit", "amg body kit"],
+  "Mercedes-Benz:486": ["sports suspension", "sport suspension"],
+  "Mercedes-Benz:871": ["electric boot", "powered boot", "electric tailgate", "power tailgate"],
+  "Mercedes-Benz:249": ["auto dimming mirrors", "auto-dimming mirrors"],
+  "Mercedes-Benz:551": ["alarm"],
+  "Mercedes-Benz:513": ["traffic sign assist", "traffic sign recognition"],
+  "Mercedes-Benz:440": ["cruise control"],
+  "Mercedes-Benz:P29": ["amg line interior"],
+  "Mercedes-Benz:P31": ["amg line exterior"],
+  "Mercedes-Benz:141A": ["artico", "artico leather", "man-made leather"],
 };
 
 /** Phrases that need the model year to pick the right code. */

@@ -39,13 +39,6 @@ async function save(spec: SearchSpecInput, extra: { alertFrequency?: "instant" |
   return s;
 }
 
-/** Tomorrow at this hour (UTC), so jobs queued "now" are always due. */
-function at(hour: number) {
-  const d = new Date(Date.now() + 86400_000);
-  d.setUTCHours(hour, 0, 0, 0);
-  return d;
-}
-
 let refN = 0;
 async function addCar(opts: { paint: string; codes: string[]; price?: number; title?: string }) {
   const vehicleId = await upsertVehicle(db, {
@@ -86,6 +79,17 @@ async function addCar(opts: { paint: string; codes: string[]; price?: number; ti
 }
 
 const outbox = () => db.select().from(t.emailOutbox).orderBy(desc(t.emailOutbox.id));
+
+/**
+ * A worker tick tomorrow at `hour`:00 UTC. Not a fixed date: jobs are queued at the real time
+ * and only run once "now" passes it, and sent emails older than the retention period are purged.
+ */
+const tomorrowAt = (hour: number) => {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() + 1);
+  d.setUTCHours(hour, 0, 0, 0);
+  return d;
+};
 
 describe("alerts", () => {
   const spec = {
@@ -145,9 +149,9 @@ describe("alerts", () => {
   it("doesn't email about a car that sold before the alert went out", async () => {
     await save(spec, { alertFrequency: "daily" });
     const { listingId } = await addCar({ paint: "C4G", codes: ["48C", "610"] });
-    await runWorkerTick(db, at(3)); // before digest hour: queued only
+    await runWorkerTick(db, tomorrowAt(3)); // before digest hour: queued only
     await setListingStatus(db, listingId, "sold");
-    await runWorkerTick(db, at(9));
+    await runWorkerTick(db, tomorrowAt(9));
     expect(await outbox()).toHaveLength(0);
   });
 
@@ -155,9 +159,9 @@ describe("alerts", () => {
     await save(spec, { alertFrequency: "daily" });
     await addCar({ paint: "C4G", codes: ["48C", "610"] });
     await addCar({ paint: "C4G", codes: ["48C", "610", "688"] });
-    await runWorkerTick(db, at(3));
+    await runWorkerTick(db, tomorrowAt(3));
     expect(await outbox()).toHaveLength(0);
-    const r = await runWorkerTick(db, at(9));
+    const r = await runWorkerTick(db, tomorrowAt(9));
     expect(r.digestEmails).toBe(1);
     const [email] = await outbox();
     expect(email.subject).toBe("2 new cars for “Green M3 with buckets”");

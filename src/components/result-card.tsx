@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { MatchResult, RequirementResult } from "@/lib/matching";
 import type { ListingCard } from "@/lib/search";
 import { formatMiles, formatPrice } from "@/lib/format";
-import { CarSwatch } from "./car-swatch";
+import { CarPicture } from "./car-picture";
 
 export function RequirementChip({ r }: { r: RequirementResult }) {
   if (r.status === "confirmed")
@@ -39,17 +39,25 @@ export function ResultCard({
   result,
   swatch,
   query,
+  byOptions = false,
 }: {
   card: ListingCard;
   result: MatchResult;
   swatch: string | null;
   query: string;
+  /** "I want all the options": the score is the share of the model's options fitted. */
+  byOptions?: boolean;
 }) {
   const href = `/cars/${card.listingId}${query ? `?${query}` : ""}`;
   const showScore = result.niceToHave.length > 0;
   return (
     <Link href={href} className="card flex gap-4 p-3 transition-shadow hover:shadow-md">
-      <CarSwatch hex={swatch} className="h-20 w-32 shrink-0 rounded-lg sm:h-24 sm:w-40" />
+      <CarPicture
+        car={{ ...card, id: card.listingId }}
+        swatch={swatch}
+        sizes="160px"
+        className="h-20 w-32 shrink-0 rounded-lg sm:h-24 sm:w-40"
+      />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-start justify-between gap-x-4">
           <h3 className="font-semibold">{card.title}</h3>
@@ -72,9 +80,13 @@ export function ResultCard({
           {showScore && (
             <span
               className="chip border-line bg-background"
-              title="Share of your nice-to-haves this car has"
+              title={
+                byOptions
+                  ? "Share of this model's factory options this car has (options only 'likely' count for less)"
+                  : "Share of your nice-to-haves this car has (options only 'likely' count for less). Must-haves are shown separately."
+              }
             >
-              Spec score {result.score}%
+              {byOptions ? "Options fitted" : "Nice-to-haves"} {result.score}%
             </span>
           )}
           {!card.hasBuildSheet && (

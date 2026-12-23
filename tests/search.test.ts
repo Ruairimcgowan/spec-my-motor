@@ -77,7 +77,7 @@ describe("search on seed data", () => {
     const spec = parseSpec({ mustHave: ["feature:head_up_display", "feature:premium_audio"] });
     const { matches } = await runSearch(db, spec);
     const makes = new Set(matches.map((m) => m.card.make));
-    expect(makes).toEqual(new Set(["BMW", "Audi"]));
+    expect(makes).toEqual(new Set(["BMW", "Audi", "Porsche"]));
   });
 
   it('"all the options" ranks the best-equipped cars first', async () => {

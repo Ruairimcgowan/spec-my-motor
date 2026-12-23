@@ -117,7 +117,57 @@ Alert matching runs whenever a new listing is ingested or a car is decoded, agai
 2. **Dealer feeds (with consent)**: CSV/XML/JSON import with a mapping config per dealer. Most dealer websites already run off a stock feed, so ask dealers to point it at us. Store consent on the dealer record.
 3. **Manual entry**: an admin form to add a listing by registration (useful for the pilot).
 4. **Deep links (no data copied)**: for each saved search, generate pre-filled search URLs on Auto Trader and UsedCarsNI so users can check those sites in one click. We do not fetch or store their results.
-5. **Later, only with agreement**: eBay Browse API (requires eBay approval and a contract), a licensing deal with UsedCarsNI or another regional site, Auto Trader's AI/MCP endpoints if they open them to third parties.
+5. **Later, only with agreement**: eBay Browse API (needs eBay Partner Network approval; eBay results must be shown in a separate block, not mixed with ours, and refreshed within 6 hours), a licensing deal with UsedCarsNI, Gumtree, DoneDeal or another regional site, Auto Trader's AI/MCP endpoints if they open them to third parties. Facebook Marketplace has no read API and is out. See `docs/research/ni-dealer-sources.md`.
+
+**Routes to dealer stock (checked dealer by dealer, 9 Dec 2026).** Details and quotes are in
+`docs/research/ni-dealer-sources.md`.
+
+We checked 24 Northern Ireland dealers: 4 prohibit reuse, 12 say nothing, 8 couldn't be read,
+and none allow it. None of them publishes an open feed.
+
+- **Prohibit:** Charles Hurst, Agnew/Sytner, Desmond Motors and MB Motors.
+- **Say nothing:** Donnelly, Roadside, Eakin, and most small independents. Copyright and
+  database right still apply, so this is not permission.
+- **Couldn't read:** blocked by bot protection, mostly sites run by Click Dealer.
+
+UsedCarsNI's terms forbid copying, and DoneDeal's API excludes marketplaces without written
+approval. Every lawful route goes through the dealer's consent:
+
+- **The dealer's stock software (best route)**: MotorDesk, Dragon2000, Click Dealer, Spidersnet
+  and Car Dealer 5 already send NI dealers' stock to UsedCarsNI. The dealer asks its provider to
+  add us as a destination. MotorDesk builds new feeds "usually free of charge".
+- **Motors.co.uk**: a dealer can have a CSV export of its stock sent to an FTP location of its
+  choice by emailing feedqueries@motors.co.uk. Our importer already reads CSV.
+- **Auto Trader Connect**: the dealer nominates a partner, but the partner needs its own licence
+  with Auto Trader, which may refuse a rival marketplace. Content that Auto Trader generates
+  can't be passed on.
+- **Direct licence**: MB Motors' terms invite licence requests.
+- **Not routes:**
+  - eBay Motors Pro: its upload login is import-only.
+  - MarketCheck: its terms forbid storing data or competing with it.
+  - Scraping any dealer or marketplace site (section 10).
+
+The dealer embed idea (section 11) is the incentive that gets dealers to say yes.
+
+**Factory option data (researched Dec 2026).** Options aren't in the VIN, and no free source covers
+them at scale. Manufacturers now sell it directly, which beats decoder sites:
+
+- **Mercedes-Benz Vehicle Data Hub** (https://vdh.mercedes-benz.com): "Vehicle Data (VIN/FIN)"
+  returns factory data and standard and special equipment by VIN — datacard-level data.
+  Business sign-up; pricing, terms and UK coverage are behind a Mercedes-Benz ID login. Ask
+  whether showing the data on a public marketplace is allowed.
+- **VW Group Info Services "VIN Specification"** (https://drivesomethinggreater.com/products/vin-specification):
+  PR option codes with descriptions for VW, Audi, Skoda, SEAT and Cupra by VIN, under contract;
+  there's a "Retail & Importer" variant. Ask the same questions.
+- **BMW CarData**: owner-consented connected-car data; nothing found saying it includes factory
+  options. BMW options stay with a decode provider (One Auto or similar).
+- **Free, legitimate routes**: dealers can pull datacards/build sheets from their manufacturer
+  systems and include option codes in their feed; owners can supply their own car's datacard (as
+  done for the W205 test car); VW Group and Porsche cars carry an option-code sticker that a
+  dealer could photograph, with the AI reading the codes (labelled by source, never deciding a
+  match).
+- **Not usable**: enthusiast decoder sites (e.g. lastvin.com) give no API, terms or data source,
+  so building on them would be scraping without agreement (section 10).
 
 ---
 
@@ -218,6 +268,25 @@ Each phase ends with something working and tested. Don't start the next one unti
 - Supabase vs Neon; Vercel vs other hosting.
 - Which decode provider, after a price/coverage check with 10 real NI registrations.
 - Business model to test first: buyer alert subscription, or dealer pays per lead.
+- **Idea (Dec 2026): license the search to dealers as an embed.** Offer local dealers the
+  spec search (and alerts) as a widget or white-label page on their own website, searching
+  their own stock, in return for listing their cars on SpecMyMotor too. The dealer gets a
+  better search than their website has and extra exposure; we get their stock with written
+  permission. Notes before deciding:
+  - Dealers don't usually charge to have their cars shown elsewhere (in UK classifieds the
+    dealer pays for exposure), so the widget's main job is to make "yes" easy and to make
+    the relationship stick, rather than to avoid a fee.
+  - The real costs and risks are different, and the dealer agreement should cover them:
+    the right to show their **photos** (often taken by a third-party photographer or
+    supplied by a stock-feed company, who may own the copyright), and access to their
+    **stock feed** (some feed and dealer-management-system providers charge to send a feed
+    to a new destination).
+  - Embedded on a dealer's site, the widget would handle their customers' searches and
+    alert sign-ups, so the agreement needs to say who is the data controller (likely the
+    dealer for their widget, with us as processor). Get legal advice on the terms.
+  - Building it later means a per-dealer stock filter, an embeddable page or script with
+    the dealer's branding, and per-dealer usage figures (the analytics page already counts
+    click-throughs per dealer).
 
 **Name: decided — SpecMyMotor.** Still to do (not code tasks):
 

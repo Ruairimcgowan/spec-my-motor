@@ -61,12 +61,14 @@ export default function HowItWorks() {
         the result says so, so you know what to ask the dealer.
       </p>
 
-      <h2>4. Matching and the spec score</h2>
+      <h2>4. Must-haves, nice-to-haves and near misses</h2>
       <p>
         Your <strong>must-haves</strong> decide whether a car matches. Your{" "}
-        <strong>nice-to-haves</strong> only affect the spec score: the share of them the car has,
-        from 0 to 100%. Matching is done by plain, tested rules — the same search always gives the
-        same answer. AI never decides whether a car matches.
+        <strong>nice-to-haves</strong> only rank the cars: the &ldquo;Nice-to-haves&rdquo;
+        percentage is the share of them the car has (options only &ldquo;likely&rdquo; count for
+        less). It says nothing about must-haves, so a near miss can still score 100%. Matching is
+        done by plain, tested rules — the same search always gives the same answer. AI never decides
+        whether a car matches.
       </p>
       <p>
         A <strong>near miss</strong> is a car that has everything except one or two of your

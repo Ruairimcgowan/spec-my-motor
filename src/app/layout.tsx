@@ -18,7 +18,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en-GB" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
         <header className="border-b border-line bg-white">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
+          <div className="mx-auto flex max-w-[96rem] items-center justify-between gap-4 px-4 py-3">
             <Link href="/" className="flex items-baseline gap-2">
               <span className="text-xl font-extrabold tracking-tight text-brand">
                 Spec<span className="text-foreground">My</span>Motor
@@ -31,6 +31,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               <Link href="/search" className="hover:text-brand">
                 Search
               </Link>
+              <Link href="/vin" className="hidden hover:text-brand sm:inline">
+                VIN check
+              </Link>
               <Link href="/assistant" className="hidden hover:text-brand sm:inline">
                 Assistant
               </Link>
@@ -42,11 +45,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </header>
         <main className="flex-1">{children}</main>
         <footer className="border-t border-line bg-white text-xs text-muted">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4">
+          <div className="mx-auto flex max-w-[96rem] flex-wrap items-center justify-between gap-2 px-4 py-4">
             <span>© SpecMyMotor · Northern Ireland</span>
             <span className="flex gap-4">
               <Link href="/how-it-works" className="hover:text-brand">
                 How it works
+              </Link>
+              <Link href="/vin" className="hover:text-brand">
+                VIN check
               </Link>
               <Link href="/dealers" className="hover:text-brand">
                 For dealers

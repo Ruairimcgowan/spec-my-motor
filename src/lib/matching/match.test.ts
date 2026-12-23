@@ -59,6 +59,27 @@ const catalog = new CatalogIndex([
     isPack: true,
     packContents: ["610", "688"],
   }),
+  opt({
+    make: "Mercedes-Benz",
+    code: "235",
+    name: "Active Parking Assist",
+    feature: "parking_assistant",
+    packContents: ["220"],
+  }),
+  opt({
+    make: "Mercedes-Benz",
+    code: "220",
+    name: "PARKTRONIC",
+    feature: "parking_sensors_front_rear",
+  }),
+  opt({
+    make: "Mercedes-Benz",
+    code: "P44",
+    name: "Parking package",
+    category: "pack",
+    isPack: true,
+    packContents: ["235"],
+  }),
   opt({ make: "Audi", code: "4A3", name: "Heated front seats", feature: "heated_front_seats" }),
   opt({ make: "Audi", code: "KS1", name: "Head-up display", feature: "head_up_display" }),
   opt({
@@ -110,6 +131,17 @@ describe("pack expansion", () => {
       viaPack: "Z0J",
     });
     expect(present.get("688")?.viaPack).toBe("Z0J");
+  });
+
+  it("gives a car what its options include, through packs too", () => {
+    expect(expandOptions("Mercedes-Benz", [bs("235")], catalog).get("220")).toMatchObject({
+      source: "build_sheet",
+      viaPack: "235",
+    });
+    // Parking package → Active Parking Assist → PARKTRONIC, credited to the package.
+    const present = expandOptions("Mercedes-Benz", [bs("P44")], catalog);
+    expect(present.get("235")?.viaPack).toBe("P44");
+    expect(present.get("220")?.viaPack).toBe("P44");
   });
 
   it("prefers direct evidence over a pack, and stronger evidence over weaker", () => {
@@ -292,6 +324,57 @@ describe('"all the options"', () => {
     const { matches } = matchAll([basic, loaded], spec({ allOptions: true }), catalog);
     expect(matches.map((m) => m.listingId)).toEqual([loaded.listingId, basic.listingId]);
     expect(matches[0].score).toBe(100);
+  });
+});
+
+describe('"all the options" with alternatives', () => {
+  // Headlights: LED < Laserlight. A car has one or the other, never both.
+  const alt = new CatalogIndex([
+    opt({ make: "BMW", code: "494", name: "Heated seats" }),
+    opt({ make: "BMW", code: "5A2", name: "LED", alternativeGroup: "lights", alternativeRank: 1 }),
+    opt({
+      make: "BMW",
+      code: "5AZ",
+      name: "Laser",
+      alternativeGroup: "lights",
+      alternativeRank: 3,
+    }),
+    opt({
+      make: "BMW",
+      code: "48C",
+      name: "Buckets",
+      alternativeGroup: "seats",
+      alternativeRank: 1,
+    }),
+    opt({
+      make: "BMW",
+      code: "459",
+      name: "Memory",
+      alternativeGroup: "seats",
+      alternativeRank: 1,
+    }),
+  ]);
+
+  it("counts each group once, as its best option", () => {
+    const r = evaluate(car(), spec({ allOptions: true }), alt);
+    expect(r.niceToHave.map((n) => n.requirement.codes)).toEqual([
+      ["494"],
+      ["5AZ"],
+      ["48C", "459"],
+    ]);
+  });
+
+  it("lets a fully loaded car score 100%", () => {
+    const loaded = car({ options: [bs("494"), bs("5AZ"), bs("459")] });
+    expect(evaluate(loaded, spec({ allOptions: true }), alt).score).toBe(100);
+    // The lesser headlights don't count as the best.
+    const led = car({ options: [bs("494"), bs("5A2"), bs("48C")] });
+    expect(evaluate(led, spec({ allOptions: true }), alt).score).toBe(67);
+  });
+
+  it("doesn't repeat an option already asked for", () => {
+    const r = evaluate(car(), spec({ allOptions: true, mustHave: ["5AZ"] }), alt);
+    expect(r.niceToHave.map((n) => n.requirement.codes)).toEqual([["494"], ["48C", "459"]]);
   });
 });
 

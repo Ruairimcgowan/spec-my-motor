@@ -22,6 +22,8 @@ describe("identify", () => {
     expect(id("A4 Avant", {}, "Audi")).toMatchObject({ model: "A4", body: "Avant" });
     expect(id("A4", { variant: "S4 TDI" }, "Audi").model).toBe("S4");
     expect(id("A4 Allroad", {}, "Audi").model).toBe("A4 Allroad");
+    expect(id("C 220 d AMG Line", {}, "Mercedes-Benz").model).toBe("C-Class");
+    expect(id("GLC 220 d", {}, "Mercedes-Benz").model).toBe("GLC 220 d");
     expect(id("Focus ST", {}, "Ford").model).toBe("Focus ST");
   });
 
@@ -32,6 +34,9 @@ describe("identify", () => {
     expect(id("3 Series", { modelYear: 2019 }).generation).toBeNull(); // F30 or G20
     expect(id("3 Series", { modelYear: 2019 }, "BMW", "G20 320d M Sport").generation).toBe("G20");
     expect(id("A4", { firstRegistered: "2020-03-01" }, "Audi").generation).toBe("B9");
+    expect(id("C-Class", { modelYear: 2018 }, "Mercedes-Benz").generation).toBe("W205");
+    expect(id("C-Class", { modelYear: 2021 }, "Mercedes-Benz").generation).toBeNull();
+    expect(id("Taycan", { modelYear: 2021 }, "Porsche").generation).toBe("J1");
     expect(id("M3", { modelYear: 2022, generation: "G80" }).generation).toBe("G80");
   });
 });

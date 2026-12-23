@@ -10,15 +10,17 @@ import { NlSearchBox } from "@/components/nl-search-box";
 import { SpecChips } from "@/components/spec-chips";
 import { loadCatalogForUi, swatchFor } from "@/lib/catalog-ui";
 import { TrackView } from "@/components/track-view";
+import { TrimMap } from "@/components/trim-map";
 import { loadModelFacets, runSearch, type SearchHit } from "@/lib/search";
 import { specFromSearchParams, specToSearchParams } from "@/lib/spec-url";
 import { describeSpec } from "@/lib/spec-describe";
+import { trimCounts, trimGuideFor } from "@/lib/trims";
 
 export const metadata: Metadata = { title: "Search by spec" };
 
 export default function SearchPage(props: PageProps<"/search">) {
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6">
+    <div className="mx-auto max-w-[96rem] px-4 py-6">
       <Suspense fallback={<p className="text-muted">Loading search…</p>}>
         <SearchBody searchParams={props.searchParams} />
       </Suspense>
@@ -77,6 +79,7 @@ async function SearchBody({
           result={h.result}
           query={query}
           swatch={swatchFor(catalog, h.card.make, h.card.paintCode, h.card.paintName)}
+          byOptions={!!spec.allOptions}
         />
         {/* Sits over the card's corner; belongs to the compare form via the form attribute. */}
         <label className="absolute right-3 bottom-3 flex cursor-pointer items-center gap-1.5 rounded-md bg-white/90 px-2 py-1 text-xs text-muted hover:text-foreground">
@@ -87,8 +90,33 @@ async function SearchBody({
     ));
   const compareCount = matches.length + nearMisses.length;
 
+  // Trim maps for the models being searched: the chosen ones, or the one model every result is.
+  const resultModels = [...new Set(matches.map((h) => `${h.card.make}|${h.card.model}`))];
+  const mapModels = (
+    spec.make && spec.models?.length
+      ? spec.models.map((m) => `${spec.make}|${m}`)
+      : resultModels.length === 1
+        ? resultModels
+        : []
+  ).slice(0, 2);
+  const trimMaps = mapModels.flatMap((key) => {
+    const [make, model] = key.split("|");
+    const guide = trimGuideFor(make, model);
+    if (!guide) return [];
+    const cars = matches.filter((h) => h.card.make === make && h.card.model === model);
+    return [
+      {
+        guide,
+        counts: trimCounts(
+          guide,
+          cars.map((h) => h.card),
+        ),
+      },
+    ];
+  });
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
+    <div className="grid gap-5 lg:grid-cols-[340px_1fr] xl:gap-6">
       {query && (
         <TrackView
           event={{
@@ -106,21 +134,16 @@ async function SearchBody({
         <div className="space-y-3">
           <NlSearchBox defaultValue={nlText} />
           {nlText && (
-            <div className="card space-y-2 p-4 text-sm">
-              <p>
-                <span className="text-muted">You asked for:</span> &ldquo;{nlText}&rdquo;
-              </p>
-              <p className="text-muted">
-                {via === "ai"
-                  ? "Here's how we read it. Remove anything we got wrong, or fine-tune it on the left."
-                  : "Here's how we read it (using our keyword reader). Remove anything we got wrong, or fine-tune it on the left."}
-              </p>
-              {notUnderstood.length > 0 && (
-                <p className="rounded-md bg-amber-50 px-3 py-2 text-amber-900">
-                  We didn&apos;t understand: {notUnderstood.join("; ")}. Try picking it on the left.
-                </p>
-              )}
-            </div>
+            <p className="text-sm text-muted">
+              Read{via === "ai" ? "" : " by our keyword reader"} from &ldquo;
+              <span className="text-foreground">{nlText}</span>&rdquo;. Remove anything we got wrong
+              below, or fine-tune it on the left.
+            </p>
+          )}
+          {notUnderstood.length > 0 && (
+            <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              We didn&apos;t understand: {notUnderstood.join("; ")}. Try picking it on the left.
+            </p>
           )}
           {unlisted && (
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
@@ -144,6 +167,10 @@ async function SearchBody({
           </div>
           {query && <SaveSearchButton query={query} nl={nlText} />}
         </div>
+
+        {trimMaps.map((m) => (
+          <TrimMap key={m.guide.model} guide={m.guide} counts={m.counts} />
+        ))}
 
         {compareCount > 1 && (
           <form id="compare" action="/compare" className="flex items-center gap-3 text-sm">

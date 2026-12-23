@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: { default: "Admin", template: "%s · 
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6">
+    <div className="mx-auto max-w-[96rem] space-y-6 px-4 py-6">
       <Suspense fallback={<p className="text-muted">Loading…</p>}>
         <AdminOnly>
           <AdminNav />

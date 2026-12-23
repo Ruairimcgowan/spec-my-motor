@@ -19,8 +19,22 @@
     {
       "idx": 2,
       "version": "7",
-      "when": 1798034129938,
-      "tag": "0002_futuristic_sabretooth",
+      "when": 1796727626426,
+      "tag": "0002_option_descriptions",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796775086939,
+      "tag": "0003_option_alternatives",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798039490664,
+      "tag": "0004_price_drops_and_mock_cleanup",
       "breakpoints": true
     }
   ]

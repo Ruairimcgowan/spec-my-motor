@@ -115,6 +115,7 @@ export function canonicalMake(make: string) {
   const m = make.trim();
   if (/^b\.?m\.?w\.?$/i.test(m)) return "BMW";
   if (/^audi$/i.test(m)) return "Audi";
+  if (/^(mercedes([ -]benz)?|merc)$/i.test(m)) return "Mercedes-Benz";
   return m.replace(/\b\w/g, (c) => c.toUpperCase());
 }
 

@@ -56,6 +56,12 @@ const FAMILIES: Family[] = [
     re: /\b([abcegs])[\s-]class\b/,
     name: (m) => `${m[1].toUpperCase()}-Class`,
   },
+  // Mercedes engine badges: C 220 d, C43, A35, E300de...
+  {
+    make: "Mercedes-Benz",
+    re: /\b([aces])\s?(?:1[68]0|2[0235]0|3[05]0|35|4[035]0?|53|63)\s?(?:d|e|de)?\b/,
+    name: (m) => `${m[1].toUpperCase()}-Class`,
+  },
   fixed("Land Rover", /\bdefender\b/, "Defender"),
   fixed("Skoda", /\boctavia\b/, "Octavia"),
   fixed("Skoda", /\bsuperb\b/, "Superb"),
@@ -113,10 +119,15 @@ const GENERATION_WORDS: Record<string, [RegExp, string][]> = {
   ],
 };
 GENERATION_WORDS.S4 = GENERATION_WORDS.A4;
+GENERATION_WORDS["C-Class"] = [
+  [/\b[wsca]205\b/, "W205"],
+  [/\b[ws]204\b/, "W204"],
+  [/\b[ws]206\b/, "W206"],
+];
 
 /**
  * Generation from the year, only where the year settles it. In changeover years (2019 for the
- * 3 Series, 2015 for the A4) either is possible, so the answer is null rather than a guess.
+ * 3 Series, 2015 for the A4, 2014 and 2021 for the C-Class) either is possible, so the answer is null rather than a guess.
  */
 function generationForYear(model: string, year: number): string | null {
   if (model === "M3") return year >= 2021 ? "G80" : year >= 2014 && year <= 2019 ? "F80" : null;
@@ -124,6 +135,12 @@ function generationForYear(model: string, year: number): string | null {
     return year >= 2020 ? "G20" : year >= 2012 && year <= 2018 ? "F30" : null;
   if (model === "A4" || model === "S4")
     return year >= 2016 ? "B9" : year >= 2008 && year <= 2014 ? "B8" : null;
+  if (model === "C-Class") {
+    if (year >= 2022) return "W206";
+    if (year >= 2015 && year <= 2020) return "W205";
+    return year >= 2008 && year <= 2013 ? "W204" : null;
+  }
+  if (model === "Taycan") return "J1"; // the only one so far
   return null;
 }
 

@@ -1,5 +1,5 @@
 {
-  "id": "f87372d9-aa60-421a-b630-4cee8c507f46",
+  "id": "0c256ea6-c4d3-46f0-85f2-e62c4f965e92",
   "prevId": "96637196-cc66-4236-bae0-a1ab438cb8f0",
   "version": "7",
   "dialect": "postgresql",
@@ -100,18 +100,6 @@
         "notified_at": {
           "name": "notified_at",
           "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "notified_price": {
-          "name": "notified_price",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "previous_price": {
-          "name": "previous_price",
-          "type": "integer",
           "primaryKey": false,
           "notNull": false
         }
@@ -1095,6 +1083,12 @@
         },
         "swatch_hex": {
           "name": "swatch_hex",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "description": {
+          "name": "description",
           "type": "text",
           "primaryKey": false,
           "notNull": false
