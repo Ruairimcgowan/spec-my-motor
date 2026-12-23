@@ -36,6 +36,13 @@
       "when": 1798039490664,
       "tag": "0004_price_drops_and_mock_cleanup",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798039635468,
+      "tag": "0005_shortlist",
+      "breakpoints": true
     }
   ]
 }

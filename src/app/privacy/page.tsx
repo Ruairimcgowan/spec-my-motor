@@ -38,6 +38,11 @@ export default function Privacy() {
           to describe it, and your alert settings.
         </li>
         <li>
+          <strong>Your shortlist</strong> — adverts you paste in, the prices you record and your
+          notes. Only you can see them. Phone numbers, email addresses and full postcodes are
+          removed from the advert before it&apos;s saved, and we never visit the advert ourselves.
+        </li>
+        <li>
           <strong>Emails we sent you</strong> — a copy of each sign-in and alert email, kept for{" "}
           {RETENTION.sentEmailsDays} days so we can check delivery problems.
         </li>
@@ -98,8 +103,8 @@ export default function Privacy() {
         </li>
         <li>
           <strong>Delete your data:</strong> &ldquo;Delete my account&rdquo; on the same page
-          removes your email address, saved searches, alert history and sent emails at once. Usage
-          records are kept only as anonymous totals.
+          removes your email address, saved searches, shortlist, alert history and sent emails at
+          once. Usage records are kept only as anonymous totals.
         </li>
         <li>
           <strong>Stop emails:</strong> every alert email has a one-click link to stop alerts for

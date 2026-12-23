@@ -119,6 +119,11 @@ Alert matching runs whenever a new listing is ingested or a car is decoded, agai
 4. **Deep links (no data copied)**: for each saved search, generate pre-filled search URLs on Auto Trader and UsedCarsNI so users can check those sites in one click. We do not fetch or store their results.
 5. **Later, only with agreement**: eBay Browse API (needs eBay Partner Network approval; eBay results must be shown in a separate block, not mixed with ours, and refreshed within 6 hours), a licensing deal with UsedCarsNI, Gumtree, DoneDeal or another regional site, Auto Trader's AI/MCP endpoints if they open them to third parties. Facebook Marketplace has no read API and is out. See `docs/research/ni-dealer-sources.md`.
 
+**Direction (Dec 2026): personal car finder first.** The owner is using this to find their own next
+car. Cars on other sites come in by hand: the owner pastes the advert into `/shortlist`, which scores
+it against their saved searches and keeps notes and prices. Nothing is fetched from those sites.
+The dealer and business parts below stay in place but are on hold.
+
 **Routes to dealer stock (checked dealer by dealer, 9 Dec 2026).** Details and quotes are in
 `docs/research/ni-dealer-sources.md`.
 

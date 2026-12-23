@@ -38,6 +38,9 @@ The full product plan is in `docs/PLAN.md`. Read it before making architectural 
   (`<TrackView>`), never during server render (renders can run twice per request).
 - `src/lib/compare.ts` — side-by-side comparison (`/compare` and the assistant's `compare_cars`).
 - `src/lib/privacy.ts` — data export, account deletion and retention (the privacy page quotes it).
+- `src/lib/found/` — the private shortlist (`/shortlist`): adverts the user pastes in, read by fixed
+  rules (`parse.ts`), scored by the same matcher, with notes and price history. Never fetches the advert.
+- `src/lib/models.ts` — one place for model names and generations ("M340i" is a 3 Series, G20).
 - `src/lib/jobs/` + `src/lib/worker.ts` — Postgres job queue and the worker tick (feeds, jobs, alerts).
 - `src/lib/ai/` — the optional AI layer (kill switch: `AI_ENABLED=false`): `provider.ts` (Claude via the
   Anthropic SDK, prices), `index.ts` (cache + daily spend cap + usage log around every call),

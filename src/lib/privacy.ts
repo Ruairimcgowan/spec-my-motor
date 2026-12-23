@@ -1,11 +1,12 @@
 /**
  * Personal data housekeeping (UK GDPR): what we hold about a user, deleting it on request, and
  * deleting old data on a schedule. Buyers are the only individuals whose data we hold: an email
- * address, saved searches, sign-in sessions, emails we sent them, and usage events.
+ * address, saved searches, their shortlist, sign-in sessions, emails we sent them, and usage events.
  */
 import { eq, lt } from "drizzle-orm";
 import type { DB } from "@/db/client";
 import * as t from "@/db/schema";
+import { listFoundCars } from "@/lib/found";
 
 /** How long we keep things. The privacy page quotes these numbers. */
 export const RETENTION = {
@@ -17,8 +18,9 @@ export const RETENTION = {
 export async function exportAccount(db: DB, userId: string) {
   const [user] = await db.select().from(t.users).where(eq(t.users.id, userId));
   if (!user) return null;
-  const [searches, emails, events] = await Promise.all([
+  const [searches, shortlist, emails, events] = await Promise.all([
     db.select().from(t.savedSearches).where(eq(t.savedSearches.userId, userId)),
+    listFoundCars(db, userId),
     db
       .select({
         subject: t.emailOutbox.subject,
@@ -44,13 +46,17 @@ export async function exportAccount(db: DB, userId: string) {
       active: s.active,
       createdAt: s.createdAt,
     })),
+    shortlist: shortlist.map(({ car: { id: _id, userId: _userId, ...car }, prices }) => ({
+      ...car,
+      prices: prices.map((p) => ({ price: p.price, seenAt: p.seenAt })),
+    })),
     emailsSentToYou: emails,
     activity: events,
   };
 }
 
 /**
- * Delete an account and everything tied to it. Saved searches, alert history and sessions go
+ * Delete an account and everything tied to it. Saved searches, shortlist, alerts and sessions go
  * with the user row (database cascades); emails and sign-in links to the address are deleted;
  * usage events are kept for counting but no longer linked to anyone.
  */

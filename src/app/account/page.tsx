@@ -119,8 +119,8 @@ async function Account({ searchParams }: { searchParams: PageProps<"/account">["
           Your data
         </h2>
         <p className="text-muted">
-          We hold your email address, your saved searches, the alert emails we sent you and a record
-          of what you did on the site. See our{" "}
+          We hold your email address, your saved searches and shortlist, the alert emails we sent
+          you and a record of what you did on the site. See our{" "}
           <Link href="/privacy" className="underline">
             privacy notice
           </Link>

@@ -13,6 +13,9 @@ export async function UserMenu() {
   }
   return (
     <span className="flex items-center gap-4">
+      <Link href="/shortlist" className="hover:text-brand">
+        Shortlist
+      </Link>
       <Link href="/account" className="hover:text-brand">
         My searches
       </Link>

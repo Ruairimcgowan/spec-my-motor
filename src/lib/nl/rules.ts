@@ -82,6 +82,15 @@ export const OTHER_MAKES: [RegExp, string][] = [
   [/\blamborghini\b/, "Lamborghini"],
 ];
 
+/** The first make named in some text, listed or not. */
+export function firstMakeIn(text: string): string | undefined {
+  const t = text.toLowerCase();
+  const hits = [...MAKES, ...OTHER_MAKES]
+    .map(([re, make]) => ({ make, at: t.search(re) }))
+    .filter((h) => h.at >= 0);
+  return hits.sort((a, b) => a.at - b.at)[0]?.make;
+}
+
 /** The proper name for a make we don't list, if the text names one. */
 export function otherMakeIn(text: string): string | undefined {
   const t = text.toLowerCase();

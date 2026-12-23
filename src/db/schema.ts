@@ -419,3 +419,69 @@ export const events = pgTable(
   },
   (t) => [index("events_name_created_idx").on(t.name, t.createdAt)],
 );
+
+// ---------------------------------------------------------------------------------------------
+// Shortlist: adverts a user found elsewhere and pasted in. Private to that user, never searchable.
+// ---------------------------------------------------------------------------------------------
+
+export const foundCarStatusEnum = pgEnum("found_car_status", [
+  "considering",
+  "viewed",
+  "rejected",
+  "gone",
+]);
+
+export const foundCars = pgTable(
+  "found_cars",
+  {
+    id: serial("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Link back to the advert. We store it, we never fetch it. */
+    url: text("url"),
+    title: text("title").notNull(),
+    make: text("make").notNull(),
+    model: text("model").notNull(),
+    generation: text("generation"),
+    variant: text("variant"),
+    body: text("body"),
+    fuel: text("fuel"),
+    transmission: text("transmission"),
+    modelYear: smallint("model_year"),
+    vrm: text("vrm"),
+    vin: text("vin"),
+    price: integer("price").notNull(), // whole pounds, the latest
+    mileage: integer("mileage"),
+    /** What the user pasted, with phone numbers, emails and full postcodes taken out. */
+    advertText: text("advert_text").notNull().default(""),
+    /** Same evidence rules as everywhere: each option keeps its source and confidence. */
+    options: jsonb("options").$type<FoundOption[]>().notNull().default([]),
+    status: foundCarStatusEnum("status").notNull().default("considering"),
+    notes: text("notes").notNull().default(""),
+    createdAt: createdAt(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [index("found_cars_user_idx").on(t.userId)],
+);
+
+export type FoundOption = {
+  code: string;
+  source: "build_sheet" | "listing_text";
+  confidence: number;
+  evidence?: string | null;
+};
+
+/** Every price the user has recorded for a shortlisted car. */
+export const foundCarPrices = pgTable(
+  "found_car_prices",
+  {
+    id: serial("id").primaryKey(),
+    foundCarId: integer("found_car_id")
+      .notNull()
+      .references(() => foundCars.id, { onDelete: "cascade" }),
+    price: integer("price").notNull(),
+    seenAt: ts("seen_at").notNull().defaultNow(),
+  },
+  (t) => [index("found_car_prices_car_idx").on(t.foundCarId)],
+);
